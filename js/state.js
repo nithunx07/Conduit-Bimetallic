@@ -526,19 +526,62 @@ export function getTutorialInstruction(state) {
   return 'ALL OBJECTIVES COMPLETE';
 }
 
+export const PROGRESS_STORAGE_KEY = 'conduit_bimetallic_progress_v1';
+
 export function createProgression() {
   return {
     maxUnlockedLevel: 1,
     completedLevels: [],
+    bestScores: {},
+    bestTokens: {},
+    totalTokensCollected: 0,
   };
 }
 
-export function markLevelCompleted(progression, level) {
+export function saveProgression(progression, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  if (!storage || typeof storage.setItem !== 'function') return false;
+  try {
+    storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progression));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadProgression(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const fallback = createProgression();
+  if (!storage || typeof storage.getItem !== 'function') return fallback;
+  try {
+    const raw = storage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return {
+      maxUnlockedLevel: Math.max(1, Math.min(LEVEL_CATALOG.length, Number(parsed.maxUnlockedLevel) || 1)),
+      completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
+      bestScores: parsed.bestScores && typeof parsed.bestScores === 'object' ? parsed.bestScores : {},
+      bestTokens: parsed.bestTokens && typeof parsed.bestTokens === 'object' ? parsed.bestTokens : {},
+      totalTokensCollected: Number(parsed.totalTokensCollected) || 0,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function markLevelCompleted(progression, level, score = 0, tokensCollected = 0) {
   if (!progression.completedLevels.includes(level)) {
     progression.completedLevels.push(level);
   }
   if (level >= progression.maxUnlockedLevel && level < LEVEL_CATALOG.length) {
     progression.maxUnlockedLevel = level + 1;
+  }
+  const prevBest = progression.bestScores[level] || 0;
+  if (score > prevBest) {
+    progression.bestScores[level] = score;
+  }
+  const prevTokens = progression.bestTokens[level] || 0;
+  if (tokensCollected > prevTokens) {
+    progression.totalTokensCollected += tokensCollected - prevTokens;
+    progression.bestTokens[level] = tokensCollected;
   }
   return progression;
 }

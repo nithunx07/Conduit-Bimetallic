@@ -13,8 +13,10 @@ import {
   createProgression,
   getSelectedStrip,
   levelStrip,
+  loadProgression,
   markLevelCompleted,
   rotateStrip,
+  saveProgression,
   selectNextStrip,
   setGameMode,
   setHudHint,
@@ -75,7 +77,7 @@ const levelSelectOverlay = document.getElementById('levelSelectOverlay');
 const levelGrid = document.getElementById('levelGrid');
 const closeLevelSelectBtn = document.getElementById('closeLevelSelectBtn');
 
-const progression = createProgression();
+const progression = loadProgression();
 let state = createInitialState(1);
 let viewportWidth = 800;
 let viewportHeight = 450;
@@ -126,7 +128,8 @@ function syncHUD() {
     failStatsEl.textContent = statsSummary;
   }
   if (state.mode === GAME_MODES.LEVEL_COMPLETE) {
-    markLevelCompleted(progression, state.level);
+    markLevelCompleted(progression, state.level, state.score, state.tokensCollected);
+    saveProgression(progression);
   }
   if (completeOverlay) {
     completeOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.LEVEL_COMPLETE);
