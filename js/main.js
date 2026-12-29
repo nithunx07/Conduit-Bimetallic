@@ -9,12 +9,14 @@ import {
   advanceToNextLevel,
   bendStrip,
   canAccessLevel,
+  checkTokenCollection,
   createInitialState,
   createProgression,
   getSelectedStrip,
   levelStrip,
   loadProgression,
   markLevelCompleted,
+  movePlayerWithCollisions,
   rotateStrip,
   saveProgression,
   selectNextStrip,
@@ -220,12 +222,34 @@ function hitTestLatch(px, py) {
   return null;
 }
 
+const PLAYER_SPEED = 0.42;
+const keysPressed = new Set();
 let prevMode = state.mode;
+
+function updatePlayerMovement(dt) {
+  if (state.mode !== GAME_MODES.PLAYING) return;
+  let moveX = 0;
+  let moveY = 0;
+  if (keysPressed.has('KeyA')) moveX -= 1;
+  if (keysPressed.has('KeyD')) moveX += 1;
+  if (keysPressed.has('KeyW')) moveY -= 1;
+  if (keysPressed.has('KeyS')) moveY += 1;
+
+  if (moveX !== 0 || moveY !== 0) {
+    const len = Math.hypot(moveX, moveY);
+    const dx = (moveX / len) * PLAYER_SPEED * dt;
+    const dy = (moveY / len) * PLAYER_SPEED * dt;
+    movePlayerWithCollisions(state, dx, dy);
+    checkTokenCollection(state);
+  }
+}
+
 function gameLoop(now) {
   const rawDt = (now - lastFrameTime) / 1000;
   lastFrameTime = now;
   const dt = Math.min(rawDt, 0.05); // clamp dt for stability
 
+  updatePlayerMovement(dt);
   updateSimulation(state, dt);
   if (state.mode !== prevMode) {
     if (state.mode === GAME_MODES.LEVEL_COMPLETE) playCompleteSound();
@@ -352,7 +376,20 @@ canvas.addEventListener(
 );
 
 // Keyboard controls
+window.addEventListener('keyup', (event) => {
+  keysPressed.delete(event.code);
+});
+
+window.addEventListener('blur', () => {
+  keysPressed.clear();
+});
+
 window.addEventListener('keydown', (event) => {
+  if (event.code === 'KeyW' || event.code === 'KeyA' || event.code === 'KeyS' || event.code === 'KeyD') {
+    keysPressed.add(event.code);
+    return;
+  }
+
   if (event.code === 'Space') {
     event.preventDefault();
     if (state.mode === GAME_MODES.TITLE) {
@@ -375,12 +412,10 @@ window.addEventListener('keydown', (event) => {
   switch (event.code) {
     case 'Tab':
     case 'ArrowRight':
-    case 'KeyD':
       event.preventDefault();
       selectNextStrip(state, 1);
       break;
     case 'ArrowLeft':
-    case 'KeyA':
       event.preventDefault();
       selectNextStrip(state, -1);
       break;
@@ -395,15 +430,13 @@ window.addEventListener('keydown', (event) => {
       if (!res.ok) setHudHint(state, res.reason);
       break;
     }
-    case 'ArrowUp':
-    case 'KeyW': {
+    case 'ArrowUp': {
       event.preventDefault();
       const res = levelStrip(selected, 1);
       if (!res.ok) setHudHint(state, res.reason);
       break;
     }
-    case 'ArrowDown':
-    case 'KeyS': {
+    case 'ArrowDown': {
       event.preventDefault();
       const res = levelStrip(selected, -1);
       if (!res.ok) setHudHint(state, res.reason);
