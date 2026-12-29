@@ -21,6 +21,13 @@ import {
   updateSimulation,
 } from './state.js';
 import { renderScene } from './renderer.js';
+import {
+  playCompleteSound,
+  playFailSound,
+  playLatchErrorSound,
+  playLatchSuccessSound,
+  playPlasmaSound,
+} from './audio.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -176,12 +183,18 @@ function hitTestLatch(px, py) {
   return null;
 }
 
+let prevMode = state.mode;
 function gameLoop(now) {
   const rawDt = (now - lastFrameTime) / 1000;
   lastFrameTime = now;
   const dt = Math.min(rawDt, 0.05); // clamp dt for stability
 
   updateSimulation(state, dt);
+  if (state.mode !== prevMode) {
+    if (state.mode === GAME_MODES.LEVEL_COMPLETE) playCompleteSound();
+    if (state.mode === GAME_MODES.FAILED) playFailSound();
+    prevMode = state.mode;
+  }
   renderScene(ctx, viewportWidth, viewportHeight, state);
   syncHUD();
 
@@ -190,6 +203,7 @@ function gameLoop(now) {
 
 // Button bindings
 startBtn.addEventListener('click', () => {
+  playPlasmaSound();
   setGameMode(state, GAME_MODES.PLAYING);
   syncHUD();
 });
@@ -233,6 +247,8 @@ canvas.addEventListener('click', (event) => {
   const latchHit = hitTestLatch(x, y);
   if (latchHit) {
     const res = activateLatch(state, latchHit.id);
+    if (res.ok) playLatchSuccessSound();
+    else playLatchErrorSound();
     setHudHint(state, res.ok ? res.message : res.reason);
     return;
   }
