@@ -90,10 +90,12 @@ function syncHUD() {
   if (completeOverlay) {
     completeOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.LEVEL_COMPLETE);
     if (completeTitleEl) {
-      completeTitleEl.textContent = `LEVEL ${String(state.level).padStart(2, '0')} CLEARED`;
+      completeTitleEl.textContent = state.level >= 5
+        ? 'SUBSTATION STABILIZED!'
+        : `LEVEL ${String(state.level).padStart(2, '0')} CLEARED`;
     }
     if (completeResetBtn) {
-      completeResetBtn.textContent = state.level < 4 ? 'NEXT LEVEL' : 'PLAY AGAIN';
+      completeResetBtn.textContent = state.level < 5 ? 'NEXT LEVEL' : 'PLAY AGAIN';
     }
   }
   if (state.failureReason && failReasonEl) {
@@ -179,7 +181,7 @@ resetBtn.addEventListener('click', resetGame);
 failResetBtn.addEventListener('click', resetGame);
 if (completeResetBtn) {
   completeResetBtn.addEventListener('click', () => {
-    if (state.level < 4) {
+    if (state.level < 5) {
       state = advanceToNextLevel(state);
     } else {
       state = createInitialState(1);
