@@ -10,10 +10,12 @@ export function renderScene(ctx, width, height, state) {
   drawSubstationBackground(ctx, width, height, state.elapsedTime);
   drawPlasmaConduits(ctx, width, height, state.conduits, state.elapsedTime);
   drawHeatPressureGauge(ctx, width, height, state);
+  drawObstacles(ctx, width, height, state.obstacles);
   drawThermalStrips(ctx, width, height, state);
   drawCircuitRelays(ctx, width, height, state.relays, state.elapsedTime);
   drawCircuitLatches(ctx, width, height, state.latches);
   drawPlayerArea(ctx, width, height, state.playerArea, state.elapsedTime);
+  drawPlayerUnit(ctx, width, height, state.player);
   drawCornerTelemetry(ctx, width, height, state);
 
   ctx.restore();
@@ -358,6 +360,67 @@ function drawThermalStrips(ctx, width, height, state) {
     ctx.fill();
     ctx.restore();
   }
+}
+
+function drawObstacles(ctx, width, height, obstacles) {
+  if (!obstacles) return;
+  for (const obs of obstacles) {
+    const w = obs.w * width;
+    const h = obs.h * height;
+    const x = obs.x * width - w * 0.5;
+    const y = obs.y * height - h * 0.5;
+
+    ctx.save();
+    ctx.fillStyle = '#142030';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    roundRect(ctx, x, y, w, h, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle hazard stripe band
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+    ctx.fillRect(x + 4, y + 4, w - 8, 6);
+
+    ctx.textAlign = 'center';
+    ctx.font = '700 9px "Cascadia Code", Consolas, monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(obs.label, obs.x * width, obs.y * height + 4);
+    ctx.restore();
+  }
+}
+
+function drawPlayerUnit(ctx, width, height, player) {
+  if (!player) return;
+  const cx = player.x * width;
+  const cy = player.y * height;
+  const r = player.radius * Math.min(width, height);
+
+  ctx.save();
+  if (player.collisionFlash > 0) {
+    ctx.strokeStyle = `rgba(239, 68, 68, ${(player.collisionFlash * 0.9).toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (player.relayFlash > 0) {
+    ctx.strokeStyle = `rgba(16, 185, 129, ${(player.relayFlash * 0.9).toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.strokeStyle = '#e0f2fe';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#38bdf8';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawCircuitLatches(ctx, width, height, latches) {

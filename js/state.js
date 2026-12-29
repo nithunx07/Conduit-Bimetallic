@@ -42,6 +42,23 @@ export function createInitialState() {
     hudHint: '',
     hintTimer: 0,
 
+    // Movable operator unit for relay interaction & obstacle collision
+    player: {
+      x: 0.5,
+      y: 0.8,
+      radius: 0.022,
+      collisionFlash: 0,
+      relayFlash: 0,
+    },
+
+    // Solid substation obstacles (prevent player movement through them)
+    obstacles: [
+      { id: 'OBS-01', x: 0.22, y: 0.32, w: 0.08, h: 0.09, label: 'HV UNIT' },
+      { id: 'OBS-02', x: 0.78, y: 0.32, w: 0.08, h: 0.09, label: 'CAP BANK' },
+    ],
+
+    lastCollision: null,
+
     // Placeholder: Player Area (operator platform in substation)
     // Coordinates are normalized (0..1) relative to canvas viewport
     playerArea: {
@@ -219,6 +236,70 @@ export function isConduitAligned(state, conduit) {
   });
 }
 
+export function checkCircleRectCollision(cx, cy, r, rect) {
+  const halfW = rect.w * 0.5;
+  const halfH = rect.h * 0.5;
+  const closestX = Math.max(rect.x - halfW, Math.min(cx, rect.x + halfW));
+  const closestY = Math.max(rect.y - halfH, Math.min(cy, rect.y + halfH));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return dx * dx + dy * dy < r * r;
+}
+
+export function checkCircleCircleCollision(ax, ay, ar, bx, by, br) {
+  const dx = ax - bx;
+  const dy = ay - by;
+  const distSq = dx * dx + dy * dy;
+  const sumR = ar + br;
+  return distSq <= sumR * sumR;
+}
+
+export function movePlayerWithCollisions(state, dx, dy) {
+  const p = state.player;
+  const r = p.radius;
+
+  // Try X axis
+  let nextX = Math.max(r, Math.min(1 - r, p.x + dx));
+  let hitObstacle = null;
+  for (const obs of state.obstacles) {
+    if (checkCircleRectCollision(nextX, p.y, r, obs)) {
+      hitObstacle = obs;
+      nextX = p.x; // block movement into solid obstacle
+      break;
+    }
+  }
+  p.x = nextX;
+
+  // Try Y axis
+  let nextY = Math.max(r, Math.min(1 - r, p.y + dy));
+  for (const obs of state.obstacles) {
+    if (checkCircleRectCollision(p.x, nextY, r, obs)) {
+      hitObstacle = obs;
+      nextY = p.y; // block movement into solid obstacle
+      break;
+    }
+  }
+  p.y = nextY;
+
+  if (hitObstacle) {
+    p.collisionFlash = 1.0;
+    state.lastCollision = { type: 'OBSTACLE', id: hitObstacle.id };
+    return { blocked: true, obstacleId: hitObstacle.id, relayId: null };
+  }
+
+  // Detect relay component interaction
+  for (const relay of state.relays) {
+    if (checkCircleCircleCollision(p.x, p.y, r, relay.x, relay.y, 0.032)) {
+      p.relayFlash = 1.0;
+      relay.active = true;
+      state.lastCollision = { type: 'RELAY', id: relay.id };
+      return { blocked: false, obstacleId: null, relayId: relay.id };
+    }
+  }
+
+  return { blocked: false, obstacleId: null, relayId: null };
+}
+
 export function activateLatch(state, latchId) {
   const latch = state.latches.find((l) => l.id === latchId);
   if (!latch) {
@@ -313,6 +394,14 @@ export function updateSimulation(state, dt) {
     conduit.phase += dt * (conduit.aligned ? 3.2 : 1.0);
   }
   state.alignedConduitsCount = linkedCount;
+
+  // Decay player collision/relay flashes
+  if (state.player.collisionFlash > 0) {
+    state.player.collisionFlash = Math.max(0, state.player.collisionFlash - dt * 2.5);
+  }
+  if (state.player.relayFlash > 0) {
+    state.player.relayFlash = Math.max(0, state.player.relayFlash - dt * 2.5);
+  }
 
   // Animate circuit latches
   for (const latch of state.latches) {
