@@ -171,6 +171,28 @@ function drawSubstationBackground(ctx, width, height, time) {
   }
   ctx.stroke();
 
+  // Structural overhead gantry beams & ambient floor panels
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 29, 44, 0.55)';
+  ctx.fillRect(0, height * 0.14, width, 6);
+  ctx.fillRect(0, height * 0.88, width, 6);
+
+  // Subtle ambient lighting pools behind conduits & core gauge
+  const coreLight = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.48,
+    10,
+    width * 0.5,
+    height * 0.48,
+    Math.min(width, height) * 0.32
+  );
+  coreLight.addColorStop(0, 'rgba(34, 211, 238, 0.11)');
+  coreLight.addColorStop(0.6, 'rgba(14, 116, 144, 0.04)');
+  coreLight.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = coreLight;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+
   // Structural corner framing brackets
   const pad = 18;
   const arm = 26;
