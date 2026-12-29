@@ -24,15 +24,19 @@ export function getHeatZone(heat) {
 
 export function createInitialState(level = 1) {
   const isLevel2 = level >= 2;
+  const isLevel3 = level >= 3;
   return {
     mode: GAME_MODES.TITLE,
     elapsedTime: 0,
-    level: isLevel2 ? 2 : 1,
-    levelTitle: isLevel2 ? 'VOLTAGE SURGE CHALLENGE' : 'THERMAL BASICS',
+    level: isLevel3 ? 3 : (isLevel2 ? 2 : 1),
+    levelTitle: isLevel3
+      ? 'WIND PRESSURE'
+      : (isLevel2 ? 'VOLTAGE SURGE CHALLENGE' : 'THERMAL BASICS'),
     levelStatus: 'STANDBY',
-    surgesEnabled: isLevel2, // disabled in Level 1, enabled in Level 2
+    surgesEnabled: isLevel2, // disabled in Level 1, enabled in Level 2+
     requiredLatches: isLevel2 ? 2 : 1,
-    heatMultiplier: isLevel2 ? 1.45 : 1.0,
+    minProtectedTokens: isLevel3 ? 1 : 0,
+    heatMultiplier: isLevel3 ? 1.6 : (isLevel2 ? 1.45 : 1.0),
     score: 0,
     heat: 28,          // 0 - 100 (%)
     displayHeat: 28,   // smoothly interpolated gauge needle
@@ -67,14 +71,14 @@ export function createInitialState(level = 1) {
       { conduitId: 'C-04', phase: 'SAFE', timer: 0.8, safeDuration: isLevel2 ? 3.2 : 4.5, warnDuration: isLevel2 ? 1.4 : 1.8, dangerDuration: isLevel2 ? 2.0 : 2.2 },
     ],
 
-    // Periodic wind gust event state
+    // Periodic wind gust event state (stronger & more frequent in Level 3)
     wind: {
       active: false,
       direction: 1, // 1 = right, -1 = left
-      strength: 0.16,
+      strength: isLevel3 ? 0.28 : 0.16,
       timer: 0,
-      calmDuration: 5.0,
-      gustDuration: 2.5,
+      calmDuration: isLevel3 ? 3.0 : 5.0,
+      gustDuration: isLevel3 ? 3.2 : 2.5,
     },
 
     // Sheltered safe positions that protect tokens from wind gusts
@@ -84,10 +88,16 @@ export function createInitialState(level = 1) {
     ],
 
     // Lightweight tokens pushed across ledges by wind gusts (collectible!)
-    tokens: [
-      { id: 'TK-01', x: 0.30, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
-      { id: 'TK-02', x: 0.70, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
-    ],
+    tokens: isLevel3
+      ? [
+          { id: 'TK-01', x: 0.30, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
+          { id: 'TK-02', x: 0.70, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
+          { id: 'TK-03', x: 0.50, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
+        ]
+      : [
+          { id: 'TK-01', x: 0.30, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
+          { id: 'TK-02', x: 0.70, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
+        ],
     tokensCollected: 0,
     tokensLost: 0,
 
@@ -514,7 +524,11 @@ export function checkLevelCompletion(state) {
   const allConduitsLinked = state.conduits.every((c) => c.aligned);
   const engagedCount = state.latches.filter((l) => l.active).length;
   const needed = state.requiredLatches || 1;
-  if (allConduitsLinked && engagedCount >= needed) {
+  const protectedOrCollected =
+    state.tokensCollected + state.tokens.filter((t) => t.protected && !t.lost && !t.collected).length;
+  const tokenGoalMet = protectedOrCollected >= (state.minProtectedTokens || 0);
+
+  if (allConduitsLinked && engagedCount >= needed && tokenGoalMet) {
     setGameMode(state, GAME_MODES.LEVEL_COMPLETE);
     return true;
   }

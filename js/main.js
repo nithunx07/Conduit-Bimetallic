@@ -93,7 +93,7 @@ function syncHUD() {
       completeTitleEl.textContent = `LEVEL ${String(state.level).padStart(2, '0')} CLEARED`;
     }
     if (completeResetBtn) {
-      completeResetBtn.textContent = state.level < 2 ? 'NEXT LEVEL' : 'PLAY AGAIN';
+      completeResetBtn.textContent = state.level < 3 ? 'NEXT LEVEL' : 'PLAY AGAIN';
     }
   }
   if (state.failureReason && failReasonEl) {
@@ -179,7 +179,7 @@ resetBtn.addEventListener('click', resetGame);
 failResetBtn.addEventListener('click', resetGame);
 if (completeResetBtn) {
   completeResetBtn.addEventListener('click', () => {
-    if (state.level < 2) {
+    if (state.level < 3) {
       state = advanceToNextLevel(state);
     } else {
       state = createInitialState(1);
