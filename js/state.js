@@ -76,11 +76,13 @@ export function createInitialState() {
       { id: 'SZ-02', x: 0.88, y: 0.62, w: 0.08, h: 0.07 },
     ],
 
-    // Lightweight tokens pushed across ledges by wind gusts
+    // Lightweight tokens pushed across ledges by wind gusts (collectible!)
     tokens: [
-      { id: 'TK-01', x: 0.30, y: 0.62, vx: 0, protected: false },
-      { id: 'TK-02', x: 0.70, y: 0.62, vx: 0, protected: false },
+      { id: 'TK-01', x: 0.30, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
+      { id: 'TK-02', x: 0.70, y: 0.62, vx: 0, radius: 0.02, protected: false, collected: false, lost: false },
     ],
+    tokensCollected: 0,
+    tokensLost: 0,
 
     // Solid substation obstacles (prevent player movement through them)
     obstacles: [
@@ -370,13 +372,42 @@ export function updateWind(state, dt) {
   w.active = t >= w.calmDuration;
 
   for (const token of state.tokens) {
+    if (token.collected || token.lost) continue;
     token.protected = isTokenProtected(token, state.safeZones);
     if (w.active && !token.protected) {
       token.vx += w.direction * w.strength * dt;
     } else {
       token.vx *= Math.pow(0.05, dt); // friction
     }
-    token.x = Math.max(0.04, Math.min(0.96, token.x + token.vx * dt));
+    token.x += token.vx * dt;
+
+    // Token falls off ledge and is lost if pushed past edges
+    if (token.x <= 0.04 || token.x >= 0.96) {
+      token.x = Math.max(0.04, Math.min(0.96, token.x));
+      token.lost = true;
+      token.vx = 0;
+      state.tokensLost++;
+    }
+  }
+}
+
+export function checkTokenCollection(state) {
+  for (const token of state.tokens) {
+    if (token.collected || token.lost) continue;
+    if (
+      checkCircleCircleCollision(
+        state.player.x,
+        state.player.y,
+        state.player.radius,
+        token.x,
+        token.y,
+        token.radius || 0.02
+      )
+    ) {
+      token.collected = true;
+      state.tokensCollected++;
+      state.player.relayFlash = 1.0;
+    }
   }
 }
 
@@ -530,6 +561,9 @@ export function updateSimulation(state, dt) {
 
   // Update periodic wind gusts & lightweight token physics
   updateWind(state, dt);
+
+  // Check collectible relay token pickups
+  checkTokenCollection(state);
 
   // Animate circuit latches
   for (const latch of state.latches) {

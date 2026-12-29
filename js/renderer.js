@@ -436,6 +436,7 @@ function drawSafeZonesAndTokens(ctx, width, height, state) {
 
   if (state.tokens) {
     for (const token of state.tokens) {
+      if (token.collected || token.lost) continue;
       const cx = token.x * width;
       const cy = token.y * height;
       ctx.save();

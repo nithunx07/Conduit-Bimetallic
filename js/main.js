@@ -28,7 +28,7 @@ const voltageValue = document.getElementById('voltageValue');
 const voltageBar = document.getElementById('voltageBar');
 const levelValue = document.getElementById('levelValue');
 const levelStatusBadge = document.getElementById('levelStatusBadge');
-const gameModeLabel = document.getElementById('gameModeLabel');
+const tokensValue = document.getElementById('tokensValue');
 const hudHintEl = document.getElementById('hudHint');
 
 // Overlays & buttons
@@ -75,7 +75,9 @@ function syncHUD() {
   levelStatusBadge.classList.toggle('active', state.mode === GAME_MODES.PLAYING);
   levelStatusBadge.classList.toggle('paused', state.mode === GAME_MODES.PAUSED);
 
-  gameModeLabel.textContent = state.mode === GAME_MODES.PLAYING ? 'ONLINE' : state.mode;
+  if (tokensValue) {
+    tokensValue.textContent = `TK ${state.tokensCollected}/${state.tokens.length} · L ${state.tokensLost}`;
+  }
   statusBeacon.classList.toggle('paused', state.mode === GAME_MODES.PAUSED);
 
   startOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.TITLE);
