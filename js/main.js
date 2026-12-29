@@ -33,9 +33,12 @@ const hudHintEl = document.getElementById('hudHint');
 // Overlays & buttons
 const startOverlay = document.getElementById('startOverlay');
 const pauseOverlay = document.getElementById('pauseOverlay');
+const failOverlay = document.getElementById('failOverlay');
+const failReasonEl = document.getElementById('failReason');
 const startBtn = document.getElementById('startBtn');
 const resumeBtn = document.getElementById('resumeBtn');
 const resetBtn = document.getElementById('resetBtn');
+const failResetBtn = document.getElementById('failResetBtn');
 const hudPauseBtn = document.getElementById('hudPauseBtn');
 const hudResetBtn = document.getElementById('hudResetBtn');
 
@@ -76,6 +79,10 @@ function syncHUD() {
 
   startOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.TITLE);
   pauseOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.PAUSED);
+  failOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.FAILED);
+  if (state.failureReason && failReasonEl) {
+    failReasonEl.textContent = state.failureReason;
+  }
   hudPauseBtn.textContent = state.mode === GAME_MODES.PAUSED ? 'RESUME' : 'PAUSE';
 
   if (state.hudHint) {
@@ -142,6 +149,7 @@ startBtn.addEventListener('click', () => {
 resumeBtn.addEventListener('click', togglePause);
 hudPauseBtn.addEventListener('click', togglePause);
 resetBtn.addEventListener('click', resetGame);
+failResetBtn.addEventListener('click', resetGame);
 hudResetBtn.addEventListener('click', resetGame);
 
 // Mouse controls on canvas

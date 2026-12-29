@@ -1,3 +1,5 @@
+import { getHeatZone } from './state.js';
+
 /**
  * HTML5 Canvas 2D renderer with a futuristic substation theme.
  */
@@ -7,10 +9,81 @@ export function renderScene(ctx, width, height, state) {
 
   drawSubstationBackground(ctx, width, height, state.elapsedTime);
   drawPlasmaConduits(ctx, width, height, state.conduits, state.elapsedTime);
+  drawHeatPressureGauge(ctx, width, height, state);
   drawThermalStrips(ctx, width, height, state);
   drawCircuitRelays(ctx, width, height, state.relays, state.elapsedTime);
   drawPlayerArea(ctx, width, height, state.playerArea, state.elapsedTime);
   drawCornerTelemetry(ctx, width, height, state);
+
+  ctx.restore();
+}
+
+function drawHeatPressureGauge(ctx, width, height, state) {
+  const cx = width * 0.5;
+  const cy = height * 0.48;
+  const r = Math.min(width, height) * 0.135;
+  const startAngle = Math.PI * 0.75;
+  const sweep = Math.PI * 1.5;
+
+  const heat = Math.max(0, Math.min(100, state.displayHeat ?? state.heat));
+  const zone = getHeatZone(state.heat);
+  const zoneColor = zone === 'CRITICAL' ? '#ef4444' : (zone === 'WARNING' ? '#f59e0b' : '#10b981');
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Dark dial housing
+  ctx.fillStyle = 'rgba(7, 13, 22, 0.9)';
+  ctx.strokeStyle = zone === 'CRITICAL' ? 'rgba(239, 68, 68, 0.75)' : 'rgba(56, 189, 248, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Zone arcs: SAFE (0-55%), WARNING (55-85%), CRITICAL (85-100%)
+  const drawArcZone = (fromPct, toPct, color) => {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'butt';
+    ctx.arc(0, 0, r - 4, startAngle + sweep * fromPct, startAngle + sweep * toPct);
+    ctx.stroke();
+  };
+
+  drawArcZone(0, 0.55, '#10b981');
+  drawArcZone(0.55, 0.85, '#f59e0b');
+  drawArcZone(0.85, 1.0, '#ef4444');
+
+  // Needle
+  const needleAngle = startAngle + sweep * (heat / 100);
+  ctx.save();
+  ctx.rotate(needleAngle);
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = zoneColor;
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(-8, 0);
+  ctx.lineTo(r - 12, 0);
+  ctx.stroke();
+  ctx.restore();
+
+  // Center pivot
+  ctx.fillStyle = zoneColor;
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Digital readout
+  ctx.textAlign = 'center';
+  ctx.font = '700 13px "Cascadia Code", Consolas, monospace';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillText(`${Math.round(state.heat)}%`, 0, r * 0.52);
+
+  ctx.font = '700 9px "Cascadia Code", Consolas, monospace';
+  ctx.fillStyle = zoneColor;
+  ctx.fillText(zone, 0, r * 0.72);
 
   ctx.restore();
 }

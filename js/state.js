@@ -6,7 +6,20 @@ export const GAME_MODES = Object.freeze({
   TITLE: 'TITLE',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
+  FAILED: 'FAILED',
 });
+
+export const HEAT_ZONES = Object.freeze({
+  SAFE_MAX: 55,
+  WARNING_MAX: 85,
+  CRITICAL_FAIL: 98,
+});
+
+export function getHeatZone(heat) {
+  if (heat >= HEAT_ZONES.WARNING_MAX) return 'CRITICAL';
+  if (heat >= HEAT_ZONES.SAFE_MAX) return 'WARNING';
+  return 'SAFE';
+}
 
 export function createInitialState() {
   return {
@@ -15,6 +28,9 @@ export function createInitialState() {
     level: 1,
     levelStatus: 'STANDBY',
     heat: 28,          // 0 - 100 (%)
+    displayHeat: 28,   // smoothly interpolated gauge needle
+    plasmaActive: true,
+    failureReason: '',
     voltage: 420,      // 0 - 600 (kV)
     maxVoltage: 600,
 
@@ -105,6 +121,8 @@ export function setGameMode(state, mode) {
     state.levelStatus = 'ACTIVE';
   } else if (mode === GAME_MODES.PAUSED) {
     state.levelStatus = 'PAUSED';
+  } else if (mode === GAME_MODES.FAILED) {
+    state.levelStatus = 'OVERHEAT';
   } else {
     state.levelStatus = 'STANDBY';
   }
@@ -225,18 +243,24 @@ export function updateSimulation(state, dt) {
 
   const balancedRatio = alignedCount / state.thermalStrips.length;
 
-  // Subtle ambient telemetry oscillation influenced by strip balance
-  const wave = Math.sin(state.elapsedTime * 1.4);
+  // Heat increases during plasma activation when strips are misaligned
+  const plasmaHeatRate = state.plasmaActive ? (1 - balancedRatio) * 5.5 - balancedRatio * 4.5 : -6.0;
+  state.heat = Math.max(15, Math.min(100, state.heat + plasmaHeatRate * dt));
+  state.displayHeat += (state.heat - state.displayHeat) * Math.min(1, dt * 8);
+
   const pulse = Math.cos(state.elapsedTime * 0.9);
-
-  const targetHeat = 22 + (1 - balancedRatio) * 48 + wave * 3;
   const targetVoltage = 360 + balancedRatio * 180 + pulse * 14;
-
-  state.heat = Math.max(0, Math.min(100, state.heat + (targetHeat - state.heat) * Math.min(1, dt * 3)));
   state.voltage = Math.max(
     0,
     Math.min(state.maxVoltage, state.voltage + (targetVoltage - state.voltage) * Math.min(1, dt * 3))
   );
+
+  // Trigger failure at critical temperature
+  if (state.heat >= HEAT_ZONES.CRITICAL_FAIL) {
+    state.failureReason = 'Core temperature reached critical threshold';
+    setGameMode(state, GAME_MODES.FAILED);
+    return;
+  }
 
   for (const conduit of state.conduits) {
     conduit.phase += dt * 1.8;

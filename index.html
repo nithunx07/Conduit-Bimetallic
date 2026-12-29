@@ -88,6 +88,18 @@
           </div>
         </div>
       </div>
+
+      <!-- Critical Overheat Failure Overlay -->
+      <div class="overlay hidden" id="failOverlay">
+        <div class="overlay-panel compact">
+          <p class="overlay-eyebrow" style="color: #f87171;">CRITICAL TEMPERATURE</p>
+          <h2>GRID OVERHEAT</h2>
+          <p class="overlay-desc" id="failReason">Core temperature reached critical threshold.</p>
+          <div class="overlay-actions">
+            <button type="button" class="btn btn-primary" id="failResetBtn">RESTART GRID</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- Footer Control Strip -->
