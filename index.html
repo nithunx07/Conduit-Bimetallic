@@ -142,7 +142,9 @@
           <p class="overlay-eyebrow" style="color: #34d399;">OBJECTIVE COMPLETE</p>
           <h2 id="completeTitle">LEVEL 01 CLEARED</h2>
           <p class="overlay-desc" id="completeDesc">Thermal strips aligned, conduits linked, and circuit latch engaged.</p>
+          <p class="overlay-hint" id="completeStats" style="margin-bottom: 14px;"></p>
           <div class="overlay-actions">
+            <button type="button" class="btn btn-secondary" id="completeRetryBtn">RETRY</button>
             <button type="button" class="btn btn-primary" id="completeResetBtn">NEXT LEVEL</button>
           </div>
         </div>
@@ -151,11 +153,13 @@
       <!-- Critical Overheat Failure Overlay -->
       <div class="overlay hidden" id="failOverlay">
         <div class="overlay-panel compact">
-          <p class="overlay-eyebrow" style="color: #f87171;">CRITICAL TEMPERATURE</p>
+          <p class="overlay-eyebrow" style="color: #f87171;">GAME OVER</p>
           <h2>GRID OVERHEAT</h2>
           <p class="overlay-desc" id="failReason">Core temperature reached critical threshold.</p>
+          <p class="overlay-hint" id="failStats" style="margin-bottom: 14px;"></p>
           <div class="overlay-actions">
-            <button type="button" class="btn btn-primary" id="failResetBtn">RESTART GRID</button>
+            <button type="button" class="btn btn-primary" id="failResetBtn">RETRY</button>
+            <button type="button" class="btn btn-secondary" id="failLevelsBtn">LEVELS</button>
           </div>
         </div>
       </div>

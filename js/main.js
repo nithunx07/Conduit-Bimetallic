@@ -51,7 +51,11 @@ const restartConfirmOverlay = document.getElementById('restartConfirmOverlay');
 const failOverlay = document.getElementById('failOverlay');
 const completeOverlay = document.getElementById('completeOverlay');
 const completeTitleEl = document.getElementById('completeTitle');
+const completeStatsEl = document.getElementById('completeStats');
+const completeRetryBtn = document.getElementById('completeRetryBtn');
 const failReasonEl = document.getElementById('failReason');
+const failStatsEl = document.getElementById('failStats');
+const failLevelsBtn = document.getElementById('failLevelsBtn');
 const startBtn = document.getElementById('startBtn');
 const menuLevelsBtn = document.getElementById('menuLevelsBtn');
 const menuHelpBtn = document.getElementById('menuHelpBtn');
@@ -116,12 +120,19 @@ function syncHUD() {
 
   startOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.TITLE);
   pauseOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.PAUSED);
+  const statsSummary = `SCORE ${state.score || 0} · TOKENS ${state.tokensCollected}/${state.tokens.length} (LOST ${state.tokensLost}) · LATCHES ${engaged}/${state.requiredLatches || 1} · ${state.elapsedTime.toFixed(1)}s`;
   failOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.FAILED);
+  if (state.mode === GAME_MODES.FAILED && failStatsEl) {
+    failStatsEl.textContent = statsSummary;
+  }
   if (state.mode === GAME_MODES.LEVEL_COMPLETE) {
     markLevelCompleted(progression, state.level);
   }
   if (completeOverlay) {
     completeOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.LEVEL_COMPLETE);
+    if (completeStatsEl) {
+      completeStatsEl.textContent = statsSummary;
+    }
     if (completeTitleEl) {
       completeTitleEl.textContent = state.level >= 5
         ? 'SUBSTATION STABILIZED!'
@@ -237,6 +248,13 @@ resetBtn.addEventListener('click', openRestartConfirm);
 if (confirmRestartBtn) confirmRestartBtn.addEventListener('click', resetGame);
 if (cancelRestartBtn) cancelRestartBtn.addEventListener('click', closeRestartConfirm);
 failResetBtn.addEventListener('click', resetGame);
+if (failLevelsBtn && levelSelectOverlay) {
+  failLevelsBtn.addEventListener('click', () => {
+    renderLevelSelect();
+    levelSelectOverlay.classList.remove('hidden');
+  });
+}
+if (completeRetryBtn) completeRetryBtn.addEventListener('click', resetGame);
 if (completeResetBtn) {
   completeResetBtn.addEventListener('click', () => {
     if (state.level < 5) {
