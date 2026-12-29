@@ -47,6 +47,7 @@ const hudHintEl = document.getElementById('hudHint');
 // Overlays & buttons
 const startOverlay = document.getElementById('startOverlay');
 const pauseOverlay = document.getElementById('pauseOverlay');
+const restartConfirmOverlay = document.getElementById('restartConfirmOverlay');
 const failOverlay = document.getElementById('failOverlay');
 const completeOverlay = document.getElementById('completeOverlay');
 const completeTitleEl = document.getElementById('completeTitle');
@@ -57,7 +58,10 @@ const menuHelpBtn = document.getElementById('menuHelpBtn');
 const instructionsOverlay = document.getElementById('instructionsOverlay');
 const closeHelpBtn = document.getElementById('closeHelpBtn');
 const resumeBtn = document.getElementById('resumeBtn');
+const instantRestartBtn = document.getElementById('instantRestartBtn');
 const resetBtn = document.getElementById('resetBtn');
+const confirmRestartBtn = document.getElementById('confirmRestartBtn');
+const cancelRestartBtn = document.getElementById('cancelRestartBtn');
 const failResetBtn = document.getElementById('failResetBtn');
 const completeResetBtn = document.getElementById('completeResetBtn');
 const hudLevelsBtn = document.getElementById('hudLevelsBtn');
@@ -150,8 +154,23 @@ function togglePause() {
 }
 
 function resetGame() {
-  state = createInitialState();
+  const currentLevel = state.level || 1;
+  state = createInitialState(currentLevel);
   setGameMode(state, GAME_MODES.PLAYING);
+  if (restartConfirmOverlay) restartConfirmOverlay.classList.add('hidden');
+  syncHUD();
+}
+
+function openRestartConfirm() {
+  if (state.mode === GAME_MODES.PLAYING) {
+    setGameMode(state, GAME_MODES.PAUSED);
+  }
+  if (restartConfirmOverlay) restartConfirmOverlay.classList.remove('hidden');
+  syncHUD();
+}
+
+function closeRestartConfirm() {
+  if (restartConfirmOverlay) restartConfirmOverlay.classList.add('hidden');
   syncHUD();
 }
 
@@ -213,7 +232,10 @@ startBtn.addEventListener('click', () => {
 });
 resumeBtn.addEventListener('click', togglePause);
 hudPauseBtn.addEventListener('click', togglePause);
-resetBtn.addEventListener('click', resetGame);
+if (instantRestartBtn) instantRestartBtn.addEventListener('click', resetGame);
+resetBtn.addEventListener('click', openRestartConfirm);
+if (confirmRestartBtn) confirmRestartBtn.addEventListener('click', resetGame);
+if (cancelRestartBtn) cancelRestartBtn.addEventListener('click', closeRestartConfirm);
 failResetBtn.addEventListener('click', resetGame);
 if (completeResetBtn) {
   completeResetBtn.addEventListener('click', () => {
@@ -226,7 +248,7 @@ if (completeResetBtn) {
     syncHUD();
   });
 }
-hudResetBtn.addEventListener('click', resetGame);
+hudResetBtn.addEventListener('click', openRestartConfirm);
 
 // Mouse controls on canvas
 canvas.addEventListener('mousemove', (event) => {

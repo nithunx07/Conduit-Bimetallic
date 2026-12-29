@@ -86,7 +86,21 @@
           <h2>GRID PAUSED</h2>
           <div class="overlay-actions">
             <button type="button" class="btn btn-primary" id="resumeBtn">RESUME</button>
-            <button type="button" class="btn btn-secondary" id="resetBtn">RESET</button>
+            <button type="button" class="btn btn-secondary" id="instantRestartBtn">INSTANT RESTART</button>
+            <button type="button" class="btn btn-secondary" id="resetBtn">RESTART...</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Restart Confirmation Overlay -->
+      <div class="overlay hidden" id="restartConfirmOverlay">
+        <div class="overlay-panel compact">
+          <p class="overlay-eyebrow" style="color: #fbbf24;">CONFIRM ACTION</p>
+          <h2>RESTART LEVEL?</h2>
+          <p class="overlay-desc">Current progress in this sector will be reset.</p>
+          <div class="overlay-actions">
+            <button type="button" class="btn btn-primary" id="confirmRestartBtn">RESTART</button>
+            <button type="button" class="btn btn-secondary" id="cancelRestartBtn">CANCEL</button>
           </div>
         </div>
       </div>
