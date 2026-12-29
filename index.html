@@ -71,7 +71,9 @@
             Stabilize plasma conduits, route bimetallic circuit relays, and keep substation thermal load within safe limits.
           </p>
           <div class="overlay-actions">
-            <button type="button" class="btn btn-primary" id="startBtn">INITIALIZE GRID</button>
+            <button type="button" class="btn btn-primary" id="startBtn">PLAY</button>
+            <button type="button" class="btn btn-secondary" id="menuLevelsBtn">LEVEL SELECT</button>
+            <button type="button" class="btn btn-secondary" id="menuHelpBtn">INSTRUCTIONS</button>
           </div>
           <p class="overlay-hint">Press <strong>Space</strong> to toggle Pause · <strong>R</strong> to Reset</p>
         </div>
@@ -85,6 +87,25 @@
           <div class="overlay-actions">
             <button type="button" class="btn btn-primary" id="resumeBtn">RESUME</button>
             <button type="button" class="btn btn-secondary" id="resetBtn">RESET</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div class="overlay hidden" id="instructionsOverlay">
+        <div class="overlay-panel">
+          <p class="overlay-eyebrow">OPERATOR MANUAL</p>
+          <h2>INSTRUCTIONS</h2>
+          <p class="overlay-desc">
+            <strong>Select Strip:</strong> A / D, Arrows, 1–4, or Click<br />
+            <strong>Rotate:</strong> Q / E or Click selected / Right-Click<br />
+            <strong>Level Balance:</strong> W / S or Scroll Wheel<br />
+            <strong>Bend Strip:</strong> Z / C (stay within ±35°)<br />
+            <strong>Latches:</strong> Click when Heat matches the target range<br />
+            <strong>Pause / Reset:</strong> Space / Shift+R
+          </p>
+          <div class="overlay-actions">
+            <button type="button" class="btn btn-primary" id="closeHelpBtn">BACK</button>
           </div>
         </div>
       </div>

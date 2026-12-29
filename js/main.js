@@ -52,6 +52,10 @@ const completeOverlay = document.getElementById('completeOverlay');
 const completeTitleEl = document.getElementById('completeTitle');
 const failReasonEl = document.getElementById('failReason');
 const startBtn = document.getElementById('startBtn');
+const menuLevelsBtn = document.getElementById('menuLevelsBtn');
+const menuHelpBtn = document.getElementById('menuHelpBtn');
+const instructionsOverlay = document.getElementById('instructionsOverlay');
+const closeHelpBtn = document.getElementById('closeHelpBtn');
 const resumeBtn = document.getElementById('resumeBtn');
 const resetBtn = document.getElementById('resetBtn');
 const failResetBtn = document.getElementById('failResetBtn');
@@ -414,6 +418,22 @@ function renderLevelSelect() {
   }
 }
 
+if (menuLevelsBtn && levelSelectOverlay) {
+  menuLevelsBtn.addEventListener('click', () => {
+    renderLevelSelect();
+    levelSelectOverlay.classList.remove('hidden');
+  });
+}
+if (menuHelpBtn && instructionsOverlay) {
+  menuHelpBtn.addEventListener('click', () => {
+    instructionsOverlay.classList.remove('hidden');
+  });
+}
+if (closeHelpBtn && instructionsOverlay) {
+  closeHelpBtn.addEventListener('click', () => {
+    instructionsOverlay.classList.add('hidden');
+  });
+}
 if (hudLevelsBtn && levelSelectOverlay) {
   hudLevelsBtn.addEventListener('click', () => {
     renderLevelSelect();
