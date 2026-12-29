@@ -230,6 +230,31 @@ body {
   height: 100%;
 }
 
+/* Invalid Interaction Hint Banner */
+.hud-hint {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.88);
+  border: 1px solid #f87171;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(239, 68, 68, 0.35);
+  pointer-events: none;
+  z-index: 8;
+  white-space: nowrap;
+}
+
+.hud-hint.hidden {
+  display: none;
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

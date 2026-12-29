@@ -7,6 +7,7 @@ export function renderScene(ctx, width, height, state) {
 
   drawSubstationBackground(ctx, width, height, state.elapsedTime);
   drawPlasmaConduits(ctx, width, height, state.conduits, state.elapsedTime);
+  drawThermalStrips(ctx, width, height, state);
   drawCircuitRelays(ctx, width, height, state.relays, state.elapsedTime);
   drawPlayerArea(ctx, width, height, state.playerArea, state.elapsedTime);
   drawCornerTelemetry(ctx, width, height, state);
@@ -133,6 +134,125 @@ function drawPlasmaConduits(ctx, width, height, conduits, time) {
     const mx = (x1 + x2) * 0.5;
     const my = (y1 + y2) * 0.5 - 18;
     ctx.fillText(conduit.label, mx, Math.max(18, my));
+    ctx.restore();
+  }
+}
+
+function drawThermalStrips(ctx, width, height, state) {
+  for (const strip of state.thermalStrips) {
+    const cx = strip.x * width;
+    const cy = strip.y * height;
+    const isSelected = strip.id === state.selectedStripId;
+    const isHovered = strip.id === state.hoveredStripId;
+    const isLevel = strip.balance === 0;
+    const isAligned = strip.aligned;
+    const angleRad = ((strip.angle + strip.displayBalance * 4) * Math.PI) / 180;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Expanding lock-in flash ring when strip becomes aligned
+    if (strip.alignFlash > 0) {
+      const progress = 1 - strip.alignFlash;
+      ctx.save();
+      ctx.strokeStyle = `rgba(16, 185, 129, ${(strip.alignFlash * 0.85).toFixed(2)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34 + progress * 28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle target axis guide ticks when selected
+    if (isSelected) {
+      ctx.save();
+      ctx.strokeStyle = isAligned ? 'rgba(16, 185, 129, 0.5)' : 'rgba(34, 211, 238, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (strip.requiredAxis === 'horizontal') {
+        ctx.moveTo(-48, 0);
+        ctx.lineTo(-40, 0);
+        ctx.moveTo(40, 0);
+        ctx.lineTo(48, 0);
+      } else {
+        ctx.moveTo(0, -48);
+        ctx.lineTo(0, -40);
+        ctx.moveTo(0, 40);
+        ctx.lineTo(0, 48);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Selection / hover reticle
+    if (isSelected || isHovered) {
+      ctx.save();
+      ctx.strokeStyle = isAligned ? '#10b981' : (isSelected ? '#22d3ee' : 'rgba(56, 189, 248, 0.55)');
+      ctx.lineWidth = isSelected ? 2 : 1.5;
+      ctx.setLineDash(isSelected ? [6, 4] : [3, 3]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Rotate strip housing
+    ctx.rotate(angleRad);
+
+    const w = 62;
+    const h = 18;
+    const r = 6;
+
+    // Outer casing
+    ctx.fillStyle = '#0d1926';
+    ctx.strokeStyle = isAligned ? '#10b981' : (isLevel ? '#22d3ee' : '#f59e0b');
+    ctx.lineWidth = 2;
+    ctx.shadowColor = isAligned
+      ? 'rgba(16, 185, 129, 0.65)'
+      : (isLevel ? 'rgba(34, 211, 238, 0.4)' : 'rgba(245, 158, 11, 0.35)');
+    ctx.shadowBlur = isAligned || isSelected ? 16 : 8;
+    roundRect(ctx, -w / 2, -h / 2, w, h, r);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Bimetallic twin bands (top = hot copper/amber, bottom = cool cyan/steel)
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(-w / 2 + 5, -h / 2 + 3, w - 10, 5);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-w / 2 + 5, 1, w - 10, 5);
+
+    // Center pivot pin
+    ctx.fillStyle = isAligned ? '#d1fae5' : '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Upright labels & level indicator below strip
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '700 10px "Cascadia Code", Consolas, monospace';
+    ctx.fillStyle = isAligned ? '#34d399' : (isLevel ? '#7dd3fc' : '#fde68a');
+    const angleNorm = ((Math.round(strip.targetAngle) % 360) + 360) % 360;
+    const statusText = isAligned
+      ? 'ALIGNED'
+      : (isLevel ? 'LVL' : (strip.balance > 0 ? `+${strip.balance}` : `${strip.balance}`));
+    ctx.fillText(`${strip.id} ${angleNorm}° [${statusText}]`, cx, cy + 48);
+
+    // Mini balance bar (smoothly interpolated dot)
+    const barW = 44;
+    const barX = cx - barW / 2;
+    const barY = cy + 34;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(barX, barY, barW, 4);
+    ctx.fillStyle = isAligned ? '#10b981' : (isLevel ? '#22d3ee' : '#f59e0b');
+    const dotX = cx + (strip.displayBalance / 2) * (barW / 2 - 4);
+    ctx.beginPath();
+    ctx.arc(dotX, barY + 2, 3, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }

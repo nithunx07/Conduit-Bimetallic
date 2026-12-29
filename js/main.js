@@ -1,11 +1,16 @@
 /**
- * Entry point: initializes HTML5 Canvas, game loop, HUD sync, and controls.
+ * Entry point: initializes HTML5 Canvas, game loop, HUD sync, and keyboard/mouse controls.
  */
 
 import {
   GAME_MODES,
   createInitialState,
+  getSelectedStrip,
+  levelStrip,
+  rotateStrip,
+  selectNextStrip,
   setGameMode,
+  setHudHint,
   updateSimulation,
 } from './state.js';
 import { renderScene } from './renderer.js';
@@ -22,6 +27,7 @@ const voltageBar = document.getElementById('voltageBar');
 const levelValue = document.getElementById('levelValue');
 const levelStatusBadge = document.getElementById('levelStatusBadge');
 const gameModeLabel = document.getElementById('gameModeLabel');
+const hudHintEl = document.getElementById('hudHint');
 
 // Overlays & buttons
 const startOverlay = document.getElementById('startOverlay');
@@ -70,6 +76,13 @@ function syncHUD() {
   startOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.TITLE);
   pauseOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.PAUSED);
   hudPauseBtn.textContent = state.mode === GAME_MODES.PAUSED ? 'RESUME' : 'PAUSE';
+
+  if (state.hudHint) {
+    hudHintEl.textContent = state.hudHint;
+    hudHintEl.classList.remove('hidden');
+  } else {
+    hudHintEl.classList.add('hidden');
+  }
 }
 
 function togglePause() {
@@ -87,6 +100,27 @@ function resetGame() {
   syncHUD();
 }
 
+function getCanvasPointer(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: event.clientX - rect.left,
+    y: event.clientY - rect.top,
+  };
+}
+
+function hitTestStrip(px, py) {
+  const hitRadius = 42;
+  for (const strip of state.thermalStrips) {
+    const sx = strip.x * viewportWidth;
+    const sy = strip.y * viewportHeight;
+    const dist = Math.hypot(px - sx, py - sy);
+    if (dist <= hitRadius) {
+      return strip;
+    }
+  }
+  return null;
+}
+
 function gameLoop(now) {
   const rawDt = (now - lastFrameTime) / 1000;
   lastFrameTime = now;
@@ -99,7 +133,7 @@ function gameLoop(now) {
   requestAnimationFrame(gameLoop);
 }
 
-// Event bindings
+// Button bindings
 startBtn.addEventListener('click', () => {
   setGameMode(state, GAME_MODES.PLAYING);
   syncHUD();
@@ -109,6 +143,77 @@ hudPauseBtn.addEventListener('click', togglePause);
 resetBtn.addEventListener('click', resetGame);
 hudResetBtn.addEventListener('click', resetGame);
 
+// Mouse controls on canvas
+canvas.addEventListener('mousemove', (event) => {
+  const { x, y } = getCanvasPointer(event);
+  const hit = hitTestStrip(x, y);
+  state.hoveredStripId = hit ? hit.id : null;
+  canvas.style.cursor = hit ? 'pointer' : 'default';
+});
+
+canvas.addEventListener('mouseleave', () => {
+  state.hoveredStripId = null;
+  canvas.style.cursor = 'default';
+});
+
+canvas.addEventListener('click', (event) => {
+  if (state.mode !== GAME_MODES.PLAYING) {
+    setHudHint(state, 'GRID PAUSED: Resume to adjust thermal strips');
+    return;
+  }
+  const { x, y } = getCanvasPointer(event);
+  const hit = hitTestStrip(x, y);
+  if (!hit) {
+    setHudHint(state, 'INVALID TARGET: Click directly on a thermal strip');
+    return;
+  }
+
+  if (state.selectedStripId === hit.id) {
+    const res = rotateStrip(hit, 90);
+    if (!res.ok) setHudHint(state, res.reason);
+  } else {
+    state.selectedStripId = hit.id;
+  }
+});
+
+canvas.addEventListener('contextmenu', (event) => {
+  event.preventDefault();
+  if (state.mode !== GAME_MODES.PLAYING) {
+    setHudHint(state, 'GRID PAUSED: Resume to adjust thermal strips');
+    return;
+  }
+  const { x, y } = getCanvasPointer(event);
+  const hit = hitTestStrip(x, y);
+  if (!hit) {
+    setHudHint(state, 'INVALID TARGET: Right-click a thermal strip to rotate');
+    return;
+  }
+
+  state.selectedStripId = hit.id;
+  const res = rotateStrip(hit, -90);
+  if (!res.ok) setHudHint(state, res.reason);
+});
+
+canvas.addEventListener(
+  'wheel',
+  (event) => {
+    if (state.mode !== GAME_MODES.PLAYING) return;
+    const { x, y } = getCanvasPointer(event);
+    const target = hitTestStrip(x, y) || getSelectedStrip(state);
+    if (!target) {
+      setHudHint(state, 'NO STRIP SELECTED: Select a thermal strip to level');
+      return;
+    }
+
+    event.preventDefault();
+    state.selectedStripId = target.id;
+    const res = levelStrip(target, event.deltaY < 0 ? 1 : -1);
+    if (!res.ok) setHudHint(state, res.reason);
+  },
+  { passive: false }
+);
+
+// Keyboard controls
 window.addEventListener('keydown', (event) => {
   if (event.code === 'Space') {
     event.preventDefault();
@@ -118,8 +223,66 @@ window.addEventListener('keydown', (event) => {
     } else {
       togglePause();
     }
-  } else if (event.code === 'KeyR') {
+    return;
+  }
+
+  if (event.code === 'KeyR' && event.shiftKey) {
     resetGame();
+    return;
+  }
+
+  if (state.mode !== GAME_MODES.PLAYING) return;
+
+  const selected = getSelectedStrip(state);
+  switch (event.code) {
+    case 'Tab':
+    case 'ArrowRight':
+    case 'KeyD':
+      event.preventDefault();
+      selectNextStrip(state, 1);
+      break;
+    case 'ArrowLeft':
+    case 'KeyA':
+      event.preventDefault();
+      selectNextStrip(state, -1);
+      break;
+    case 'KeyE':
+    case 'KeyR': {
+      const res = rotateStrip(selected, 90);
+      if (!res.ok) setHudHint(state, res.reason);
+      break;
+    }
+    case 'KeyQ': {
+      const res = rotateStrip(selected, -90);
+      if (!res.ok) setHudHint(state, res.reason);
+      break;
+    }
+    case 'ArrowUp':
+    case 'KeyW': {
+      event.preventDefault();
+      const res = levelStrip(selected, 1);
+      if (!res.ok) setHudHint(state, res.reason);
+      break;
+    }
+    case 'ArrowDown':
+    case 'KeyS': {
+      event.preventDefault();
+      const res = levelStrip(selected, -1);
+      if (!res.ok) setHudHint(state, res.reason);
+      break;
+    }
+    case 'Digit1':
+    case 'Digit2':
+    case 'Digit3':
+    case 'Digit4': {
+      const idx = Number(event.code.replace('Digit', '')) - 1;
+      if (state.thermalStrips[idx]) {
+        state.selectedStripId = state.thermalStrips[idx].id;
+      }
+      break;
+    }
+    default:
+      break;
   }
 });
 
