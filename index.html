@@ -89,6 +89,18 @@
         </div>
       </div>
 
+      <!-- Level Select Overlay -->
+      <div class="overlay hidden" id="levelSelectOverlay">
+        <div class="overlay-panel level-select-panel">
+          <p class="overlay-eyebrow">SUBSTATION SECTORS</p>
+          <h2>SELECT LEVEL</h2>
+          <div class="level-grid" id="levelGrid"></div>
+          <div class="overlay-actions">
+            <button type="button" class="btn btn-secondary" id="closeLevelSelectBtn">CLOSE</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Level Complete Overlay -->
       <div class="overlay hidden" id="completeOverlay">
         <div class="overlay-panel compact">
@@ -123,6 +135,7 @@
         <span class="legend-chip"><strong>Q/E</strong> or Click: Rotate · <strong>W/S</strong> or Wheel: Level · <strong>Z/C</strong>: Bend · <strong>A/D / 1–4</strong>: Select</span>
       </div>
       <div class="control-actions">
+        <button type="button" class="btn-mini" id="hudLevelsBtn">LEVELS</button>
         <button type="button" class="btn-mini" id="hudPauseBtn">PAUSE</button>
         <button type="button" class="btn-mini" id="hudResetBtn">RESET</button>
       </div>

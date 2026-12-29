@@ -4,12 +4,16 @@
 
 import {
   GAME_MODES,
+  LEVEL_CATALOG,
   activateLatch,
   advanceToNextLevel,
   bendStrip,
+  canAccessLevel,
   createInitialState,
+  createProgression,
   getSelectedStrip,
   levelStrip,
+  markLevelCompleted,
   rotateStrip,
   selectNextStrip,
   setGameMode,
@@ -44,10 +48,15 @@ const resumeBtn = document.getElementById('resumeBtn');
 const resetBtn = document.getElementById('resetBtn');
 const failResetBtn = document.getElementById('failResetBtn');
 const completeResetBtn = document.getElementById('completeResetBtn');
+const hudLevelsBtn = document.getElementById('hudLevelsBtn');
 const hudPauseBtn = document.getElementById('hudPauseBtn');
 const hudResetBtn = document.getElementById('hudResetBtn');
+const levelSelectOverlay = document.getElementById('levelSelectOverlay');
+const levelGrid = document.getElementById('levelGrid');
+const closeLevelSelectBtn = document.getElementById('closeLevelSelectBtn');
 
-let state = createInitialState();
+const progression = createProgression();
+let state = createInitialState(1);
 let viewportWidth = 800;
 let viewportHeight = 450;
 let lastFrameTime = performance.now();
@@ -87,6 +96,9 @@ function syncHUD() {
   startOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.TITLE);
   pauseOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.PAUSED);
   failOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.FAILED);
+  if (state.mode === GAME_MODES.LEVEL_COMPLETE) {
+    markLevelCompleted(progression, state.level);
+  }
   if (completeOverlay) {
     completeOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.LEVEL_COMPLETE);
     if (completeTitleEl) {
@@ -352,6 +364,45 @@ window.addEventListener('keydown', (event) => {
       break;
   }
 });
+
+function renderLevelSelect() {
+  if (!levelGrid) return;
+  levelGrid.innerHTML = '';
+  for (const item of LEVEL_CATALOG) {
+    const unlocked = canAccessLevel(progression, item.level);
+    const cleared = progression.completedLevels.includes(item.level);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `level-tile${cleared ? ' cleared' : ''}`;
+    btn.disabled = !unlocked;
+    const badge = cleared ? 'CLEARED' : (unlocked ? 'OPEN' : 'LOCKED');
+    btn.innerHTML = `
+      <div class="level-tile-head"><span>LVL 0${item.level}</span><span>${badge}</span></div>
+      <div class="level-tile-title">${item.title}</div>
+      <div class="level-tile-desc">${item.desc}</div>
+    `;
+    btn.addEventListener('click', () => {
+      if (!unlocked) return;
+      state = createInitialState(item.level);
+      setGameMode(state, GAME_MODES.PLAYING);
+      levelSelectOverlay.classList.add('hidden');
+      syncHUD();
+    });
+    levelGrid.appendChild(btn);
+  }
+}
+
+if (hudLevelsBtn && levelSelectOverlay) {
+  hudLevelsBtn.addEventListener('click', () => {
+    renderLevelSelect();
+    levelSelectOverlay.classList.remove('hidden');
+  });
+}
+if (closeLevelSelectBtn && levelSelectOverlay) {
+  closeLevelSelectBtn.addEventListener('click', () => {
+    levelSelectOverlay.classList.add('hidden');
+  });
+}
 
 window.addEventListener('resize', resizeCanvas);
 

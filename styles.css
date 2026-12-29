@@ -255,6 +255,62 @@ body {
   display: none;
 }
 
+/* Level Selection Grid */
+.level-select-panel {
+  max-width: 620px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.level-tile {
+  text-align: left;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-steel);
+  background: rgba(7, 11, 16, 0.78);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.level-tile:hover:not(:disabled) {
+  border-color: var(--plasma-cyan);
+  transform: translateY(-1px);
+}
+
+.level-tile.cleared {
+  border-color: rgba(16, 185, 129, 0.6);
+}
+
+.level-tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.level-tile-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  margin-bottom: 4px;
+}
+
+.level-tile-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.level-tile-desc {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

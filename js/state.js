@@ -2,6 +2,14 @@
  * Central game state management for Conduit Bimetallic.
  */
 
+export const LEVEL_CATALOG = Object.freeze([
+  { level: 1, title: 'THERMAL BASICS', desc: 'Align thermal strips & engage Latch L-01.' },
+  { level: 2, title: 'VOLTAGE SURGE CHALLENGE', desc: 'Cycling surges active; engage 2 latches.' },
+  { level: 3, title: 'WIND PRESSURE', desc: 'Strong gusts; protect or collect 1 token.' },
+  { level: 4, title: 'RELAY CHALLENGE', desc: 'Activate all 4 relays & 3 latches.' },
+  { level: 5, title: 'SUBSTATION FINALE', desc: 'Master every hazard & stabilize the core.' },
+]);
+
 export const GAME_MODES = Object.freeze({
   TITLE: 'TITLE',
   PLAYING: 'PLAYING',
@@ -511,6 +519,27 @@ export function getTutorialInstruction(state) {
     return 'STEP 2/2: Keep heat between 20–50% and click latch L-01 to activate!';
   }
   return 'ALL OBJECTIVES COMPLETE';
+}
+
+export function createProgression() {
+  return {
+    maxUnlockedLevel: 1,
+    completedLevels: [],
+  };
+}
+
+export function markLevelCompleted(progression, level) {
+  if (!progression.completedLevels.includes(level)) {
+    progression.completedLevels.push(level);
+  }
+  if (level >= progression.maxUnlockedLevel && level < LEVEL_CATALOG.length) {
+    progression.maxUnlockedLevel = level + 1;
+  }
+  return progression;
+}
+
+export function canAccessLevel(progression, level) {
+  return level >= 1 && level <= progression.maxUnlockedLevel;
 }
 
 export function advanceToNextLevel(state) {
