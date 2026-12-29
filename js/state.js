@@ -30,24 +30,29 @@ export function getHeatZone(heat) {
   return 'SAFE';
 }
 
+export const DIFFICULTY_CURVE = Object.freeze({
+  1: { title: 'THERMAL BASICS', surgesEnabled: false, requiredLatches: 1, requireAllRelays: false, minProtectedTokens: 0, heatMultiplier: 1.0, windStrength: 0.12, surgeSafe: 4.0, surgeWarn: 1.8, surgeDanger: 1.6 },
+  2: { title: 'VOLTAGE SURGE CHALLENGE', surgesEnabled: true, requiredLatches: 2, requireAllRelays: false, minProtectedTokens: 0, heatMultiplier: 1.35, windStrength: 0.16, surgeSafe: 3.4, surgeWarn: 1.5, surgeDanger: 1.8 },
+  3: { title: 'WIND PRESSURE', surgesEnabled: true, requiredLatches: 2, requireAllRelays: false, minProtectedTokens: 1, heatMultiplier: 1.55, windStrength: 0.28, surgeSafe: 3.0, surgeWarn: 1.4, surgeDanger: 1.9 },
+  4: { title: 'RELAY CHALLENGE', surgesEnabled: true, requiredLatches: 3, requireAllRelays: true, minProtectedTokens: 2, heatMultiplier: 1.75, windStrength: 0.30, surgeSafe: 2.6, surgeWarn: 1.3, surgeDanger: 2.0 },
+  5: { title: 'SUBSTATION FINALE', surgesEnabled: true, requiredLatches: 3, requireAllRelays: true, minProtectedTokens: 2, heatMultiplier: 1.95, windStrength: 0.34, surgeSafe: 2.2, surgeWarn: 1.2, surgeDanger: 2.2 },
+});
+
 export function createInitialState(level = 1) {
-  const isLevel2 = level >= 2;
-  const isLevel3 = level >= 3;
-  const isLevel4 = level >= 4;
-  const isLevel5 = level >= 5;
+  const lvl = Math.max(1, Math.min(5, level));
+  const cfg = DIFFICULTY_CURVE[lvl];
+  const isLevel3 = lvl >= 3;
   return {
     mode: GAME_MODES.TITLE,
     elapsedTime: 0,
-    level: isLevel5 ? 5 : (isLevel4 ? 4 : (isLevel3 ? 3 : (isLevel2 ? 2 : 1))),
-    levelTitle: isLevel5
-      ? 'SUBSTATION FINALE'
-      : (isLevel4 ? 'RELAY CHALLENGE' : (isLevel3 ? 'WIND PRESSURE' : (isLevel2 ? 'VOLTAGE SURGE CHALLENGE' : 'THERMAL BASICS'))),
+    level: lvl,
+    levelTitle: cfg.title,
     levelStatus: 'STANDBY',
-    surgesEnabled: isLevel2, // disabled in Level 1, enabled in Level 2+
-    requiredLatches: isLevel4 ? 3 : (isLevel2 ? 2 : 1),
-    requireAllRelays: isLevel4,
-    minProtectedTokens: isLevel4 ? 2 : (isLevel3 ? 1 : 0),
-    heatMultiplier: isLevel5 ? 2.0 : (isLevel4 ? 1.75 : (isLevel3 ? 1.6 : (isLevel2 ? 1.45 : 1.0))),
+    surgesEnabled: cfg.surgesEnabled,
+    requiredLatches: cfg.requiredLatches,
+    requireAllRelays: cfg.requireAllRelays,
+    minProtectedTokens: cfg.minProtectedTokens,
+    heatMultiplier: cfg.heatMultiplier,
     score: 0,
     heat: 28,          // 0 - 100 (%)
     displayHeat: 28,   // smoothly interpolated gauge needle
@@ -77,16 +82,16 @@ export function createInitialState(level = 1) {
 
     // Timed electrical voltage surges on conduits (SAFE -> WARNING -> DANGER)
     surges: [
-      { conduitId: 'C-01', phase: 'SAFE', timer: 0, safeDuration: isLevel2 ? 3.0 : 4.0, warnDuration: isLevel2 ? 1.4 : 1.8, dangerDuration: isLevel2 ? 1.8 : 2.0 },
-      { conduitId: 'C-02', phase: 'SAFE', timer: 1.5, safeDuration: isLevel2 ? 3.0 : 4.0, warnDuration: isLevel2 ? 1.4 : 1.8, dangerDuration: isLevel2 ? 1.8 : 2.0 },
-      { conduitId: 'C-04', phase: 'SAFE', timer: 0.8, safeDuration: isLevel2 ? 3.2 : 4.5, warnDuration: isLevel2 ? 1.4 : 1.8, dangerDuration: isLevel2 ? 2.0 : 2.2 },
+      { conduitId: 'C-01', phase: 'SAFE', timer: 0, safeDuration: cfg.surgeSafe, warnDuration: cfg.surgeWarn, dangerDuration: cfg.surgeDanger },
+      { conduitId: 'C-02', phase: 'SAFE', timer: 1.5, safeDuration: cfg.surgeSafe, warnDuration: cfg.surgeWarn, dangerDuration: cfg.surgeDanger },
+      { conduitId: 'C-04', phase: 'SAFE', timer: 0.8, safeDuration: cfg.surgeSafe + 0.2, warnDuration: cfg.surgeWarn, dangerDuration: cfg.surgeDanger },
     ],
 
-    // Periodic wind gust event state (stronger & more frequent in Level 3)
+    // Periodic wind gust event state (scales smoothly across levels)
     wind: {
       active: false,
       direction: 1, // 1 = right, -1 = left
-      strength: isLevel3 ? 0.28 : 0.16,
+      strength: cfg.windStrength,
       timer: 0,
       calmDuration: isLevel3 ? 3.0 : 5.0,
       gustDuration: isLevel3 ? 3.2 : 2.5,
