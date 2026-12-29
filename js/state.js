@@ -22,14 +22,17 @@ export function getHeatZone(heat) {
   return 'SAFE';
 }
 
-export function createInitialState() {
+export function createInitialState(level = 1) {
+  const isLevel2 = level >= 2;
   return {
     mode: GAME_MODES.TITLE,
     elapsedTime: 0,
-    level: 1,
-    levelTitle: 'THERMAL BASICS',
+    level: isLevel2 ? 2 : 1,
+    levelTitle: isLevel2 ? 'VOLTAGE SURGE CHALLENGE' : 'THERMAL BASICS',
     levelStatus: 'STANDBY',
-    surgesEnabled: false, // disabled in Level 1 tutorial
+    surgesEnabled: isLevel2, // disabled in Level 1, enabled in Level 2
+    requiredLatches: isLevel2 ? 2 : 1,
+    heatMultiplier: isLevel2 ? 1.45 : 1.0,
     score: 0,
     heat: 28,          // 0 - 100 (%)
     displayHeat: 28,   // smoothly interpolated gauge needle
@@ -59,9 +62,9 @@ export function createInitialState() {
 
     // Timed electrical voltage surges on conduits (SAFE -> WARNING -> DANGER)
     surges: [
-      { conduitId: 'C-01', phase: 'SAFE', timer: 0, safeDuration: 4.0, warnDuration: 1.8, dangerDuration: 2.0 },
-      { conduitId: 'C-02', phase: 'SAFE', timer: 2.0, safeDuration: 4.0, warnDuration: 1.8, dangerDuration: 2.0 },
-      { conduitId: 'C-04', phase: 'SAFE', timer: 1.0, safeDuration: 4.5, warnDuration: 1.8, dangerDuration: 2.2 },
+      { conduitId: 'C-01', phase: 'SAFE', timer: 0, safeDuration: isLevel2 ? 3.0 : 4.0, warnDuration: isLevel2 ? 1.4 : 1.8, dangerDuration: isLevel2 ? 1.8 : 2.0 },
+      { conduitId: 'C-02', phase: 'SAFE', timer: 1.5, safeDuration: isLevel2 ? 3.0 : 4.0, warnDuration: isLevel2 ? 1.4 : 1.8, dangerDuration: isLevel2 ? 1.8 : 2.0 },
+      { conduitId: 'C-04', phase: 'SAFE', timer: 0.8, safeDuration: isLevel2 ? 3.2 : 4.5, warnDuration: isLevel2 ? 1.4 : 1.8, dangerDuration: isLevel2 ? 2.0 : 2.2 },
     ],
 
     // Periodic wind gust event state
@@ -497,11 +500,21 @@ export function getTutorialInstruction(state) {
   return 'ALL OBJECTIVES COMPLETE';
 }
 
+export function advanceToNextLevel(state) {
+  const nextLevel = state.level + 1;
+  const carriedScore = state.score;
+  const next = createInitialState(nextLevel);
+  next.score = carriedScore;
+  setGameMode(next, GAME_MODES.PLAYING);
+  return next;
+}
+
 export function checkLevelCompletion(state) {
   if (state.mode !== GAME_MODES.PLAYING) return false;
   const allConduitsLinked = state.conduits.every((c) => c.aligned);
-  const latchEngaged = state.latches.some((l) => l.active);
-  if (allConduitsLinked && latchEngaged) {
+  const engagedCount = state.latches.filter((l) => l.active).length;
+  const needed = state.requiredLatches || 1;
+  if (allConduitsLinked && engagedCount >= needed) {
     setGameMode(state, GAME_MODES.LEVEL_COMPLETE);
     return true;
   }
@@ -558,7 +571,10 @@ export function updateSimulation(state, dt) {
   const balancedRatio = alignedCount / state.thermalStrips.length;
 
   // Heat increases during plasma activation when strips are misaligned
-  const plasmaHeatRate = state.plasmaActive ? (1 - balancedRatio) * 5.5 - balancedRatio * 4.5 : -6.0;
+  const mult = state.heatMultiplier || 1.0;
+  const plasmaHeatRate = state.plasmaActive
+    ? (1 - balancedRatio) * 5.5 * mult - balancedRatio * 4.5
+    : -6.0;
   state.heat = Math.max(15, Math.min(100, state.heat + plasmaHeatRate * dt));
   state.displayHeat += (state.heat - state.displayHeat) * Math.min(1, dt * 8);
 

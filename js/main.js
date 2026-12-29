@@ -5,6 +5,7 @@
 import {
   GAME_MODES,
   activateLatch,
+  advanceToNextLevel,
   bendStrip,
   createInitialState,
   getSelectedStrip,
@@ -36,6 +37,7 @@ const startOverlay = document.getElementById('startOverlay');
 const pauseOverlay = document.getElementById('pauseOverlay');
 const failOverlay = document.getElementById('failOverlay');
 const completeOverlay = document.getElementById('completeOverlay');
+const completeTitleEl = document.getElementById('completeTitle');
 const failReasonEl = document.getElementById('failReason');
 const startBtn = document.getElementById('startBtn');
 const resumeBtn = document.getElementById('resumeBtn');
@@ -87,6 +89,12 @@ function syncHUD() {
   failOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.FAILED);
   if (completeOverlay) {
     completeOverlay.classList.toggle('hidden', state.mode !== GAME_MODES.LEVEL_COMPLETE);
+    if (completeTitleEl) {
+      completeTitleEl.textContent = `LEVEL ${String(state.level).padStart(2, '0')} CLEARED`;
+    }
+    if (completeResetBtn) {
+      completeResetBtn.textContent = state.level < 2 ? 'NEXT LEVEL' : 'PLAY AGAIN';
+    }
   }
   if (state.failureReason && failReasonEl) {
     failReasonEl.textContent = state.failureReason;
@@ -169,7 +177,17 @@ resumeBtn.addEventListener('click', togglePause);
 hudPauseBtn.addEventListener('click', togglePause);
 resetBtn.addEventListener('click', resetGame);
 failResetBtn.addEventListener('click', resetGame);
-if (completeResetBtn) completeResetBtn.addEventListener('click', resetGame);
+if (completeResetBtn) {
+  completeResetBtn.addEventListener('click', () => {
+    if (state.level < 2) {
+      state = advanceToNextLevel(state);
+    } else {
+      state = createInitialState(1);
+      setGameMode(state, GAME_MODES.PLAYING);
+    }
+    syncHUD();
+  });
+}
 hudResetBtn.addEventListener('click', resetGame);
 
 // Mouse controls on canvas
