@@ -27,6 +27,7 @@ const ctx = canvas.getContext('2d');
 
 // HUD elements
 const statusBeacon = document.getElementById('statusBeacon');
+const heatCard = document.getElementById('heatCard');
 const heatValue = document.getElementById('heatValue');
 const heatBar = document.getElementById('heatBar');
 const voltageValue = document.getElementById('voltageValue');
@@ -77,19 +78,24 @@ function syncHUD() {
   const heatRounded = Math.round(state.heat);
   heatValue.textContent = `${heatRounded}%`;
   heatBar.style.width = `${heatRounded}%`;
+  if (heatCard) {
+    heatCard.classList.toggle('warn', heatRounded >= 55 && heatRounded < 85);
+    heatCard.classList.toggle('critical', heatRounded >= 85);
+  }
 
   const voltRounded = Math.round(state.voltage);
   const voltPercent = Math.round((state.voltage / state.maxVoltage) * 100);
   voltageValue.textContent = `${voltRounded} kV`;
   voltageBar.style.width = `${voltPercent}%`;
 
-  levelValue.textContent = `LVL ${String(state.level).padStart(2, '0')}`;
+  const engaged = state.latches.filter((l) => l.active).length;
+  levelValue.textContent = `LVL 0${state.level}`;
   levelStatusBadge.textContent = state.levelStatus;
   levelStatusBadge.classList.toggle('active', state.mode === GAME_MODES.PLAYING);
   levelStatusBadge.classList.toggle('paused', state.mode === GAME_MODES.PAUSED);
 
   if (tokensValue) {
-    tokensValue.textContent = `TK ${state.tokensCollected}/${state.tokens.length} · L ${state.tokensLost}`;
+    tokensValue.textContent = `L ${engaged}/${state.requiredLatches || 1} · TK ${state.tokensCollected}/${state.tokens.length}`;
   }
   statusBeacon.classList.toggle('paused', state.mode === GAME_MODES.PAUSED);
 
