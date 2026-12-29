@@ -25,18 +25,20 @@ export function getHeatZone(heat) {
 export function createInitialState(level = 1) {
   const isLevel2 = level >= 2;
   const isLevel3 = level >= 3;
+  const isLevel4 = level >= 4;
   return {
     mode: GAME_MODES.TITLE,
     elapsedTime: 0,
-    level: isLevel3 ? 3 : (isLevel2 ? 2 : 1),
-    levelTitle: isLevel3
-      ? 'WIND PRESSURE'
-      : (isLevel2 ? 'VOLTAGE SURGE CHALLENGE' : 'THERMAL BASICS'),
+    level: isLevel4 ? 4 : (isLevel3 ? 3 : (isLevel2 ? 2 : 1)),
+    levelTitle: isLevel4
+      ? 'RELAY CHALLENGE'
+      : (isLevel3 ? 'WIND PRESSURE' : (isLevel2 ? 'VOLTAGE SURGE CHALLENGE' : 'THERMAL BASICS')),
     levelStatus: 'STANDBY',
     surgesEnabled: isLevel2, // disabled in Level 1, enabled in Level 2+
-    requiredLatches: isLevel2 ? 2 : 1,
-    minProtectedTokens: isLevel3 ? 1 : 0,
-    heatMultiplier: isLevel3 ? 1.6 : (isLevel2 ? 1.45 : 1.0),
+    requiredLatches: isLevel4 ? 3 : (isLevel2 ? 2 : 1),
+    requireAllRelays: isLevel4,
+    minProtectedTokens: isLevel4 ? 2 : (isLevel3 ? 1 : 0),
+    heatMultiplier: isLevel4 ? 1.75 : (isLevel3 ? 1.6 : (isLevel2 ? 1.45 : 1.0)),
     score: 0,
     heat: 28,          // 0 - 100 (%)
     displayHeat: 28,   // smoothly interpolated gauge needle
@@ -527,8 +529,9 @@ export function checkLevelCompletion(state) {
   const protectedOrCollected =
     state.tokensCollected + state.tokens.filter((t) => t.protected && !t.lost && !t.collected).length;
   const tokenGoalMet = protectedOrCollected >= (state.minProtectedTokens || 0);
+  const relaysOk = !state.requireAllRelays || state.relays.every((r) => r.active);
 
-  if (allConduitsLinked && engagedCount >= needed && tokenGoalMet) {
+  if (allConduitsLinked && engagedCount >= needed && tokenGoalMet && relaysOk) {
     setGameMode(state, GAME_MODES.LEVEL_COMPLETE);
     return true;
   }
