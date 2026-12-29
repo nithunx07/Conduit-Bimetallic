@@ -89,12 +89,12 @@ export function createInitialState() {
       { id: 'R-04', x: 0.5, y: 0.48, active: true, temp: 0.62 },
     ],
 
-    // Interactive Bimetallic Thermal Strips (player can rotate & level them)
+    // Interactive Bimetallic Thermal Strips (player can rotate, level & bend them)
     thermalStrips: [
-      { id: 'T-01', x: 0.36, y: 0.48, angle: 0, targetAngle: 0, balance: -1, displayBalance: -1, requiredAxis: 'horizontal', aligned: false, alignFlash: 0 },
-      { id: 'T-02', x: 0.64, y: 0.48, angle: 90, targetAngle: 90, balance: 1, displayBalance: 1, requiredAxis: 'horizontal', aligned: false, alignFlash: 0 },
-      { id: 'T-03', x: 0.5, y: 0.35, angle: 0, targetAngle: 0, balance: 0, displayBalance: 0, requiredAxis: 'vertical', aligned: false, alignFlash: 0 },
-      { id: 'T-04', x: 0.5, y: 0.61, angle: 270, targetAngle: 270, balance: -2, displayBalance: -2, requiredAxis: 'vertical', aligned: false, alignFlash: 0 },
+      { id: 'T-01', x: 0.36, y: 0.48, angle: 0, targetAngle: 0, balance: -1, displayBalance: -1, bendAngle: -10, displayBend: -10, temperature: 36, requiredAxis: 'horizontal', aligned: false, alignFlash: 0 },
+      { id: 'T-02', x: 0.64, y: 0.48, angle: 90, targetAngle: 90, balance: 1, displayBalance: 1, bendAngle: 15, displayBend: 15, temperature: 42, requiredAxis: 'horizontal', aligned: false, alignFlash: 0 },
+      { id: 'T-03', x: 0.5, y: 0.35, angle: 0, targetAngle: 0, balance: 0, displayBalance: 0, bendAngle: 0, displayBend: 0, temperature: 28, requiredAxis: 'vertical', aligned: false, alignFlash: 0 },
+      { id: 'T-04', x: 0.5, y: 0.61, angle: 270, targetAngle: 270, balance: -2, displayBalance: -2, bendAngle: -15, displayBend: -15, temperature: 48, requiredAxis: 'vertical', aligned: false, alignFlash: 0 },
     ],
   };
 }
@@ -152,6 +152,26 @@ export function levelStrip(strip, delta) {
   return { ok: true };
 }
 
+export const MIN_BEND_ANGLE = -35;
+export const MAX_BEND_ANGLE = 35;
+
+export function bendStrip(strip, deltaDegrees) {
+  if (!strip) {
+    return { ok: false, reason: 'NO STRIP SELECTED: Select a thermal strip to bend' };
+  }
+  const next = strip.bendAngle + deltaDegrees;
+  if (next > MAX_BEND_ANGLE) {
+    strip.bendAngle = MAX_BEND_ANGLE;
+    return { ok: false, reason: `${strip.id} BEND LIMIT (+${MAX_BEND_ANGLE}°): Press Z to straighten` };
+  }
+  if (next < MIN_BEND_ANGLE) {
+    strip.bendAngle = MIN_BEND_ANGLE;
+    return { ok: false, reason: `${strip.id} BEND LIMIT (${MIN_BEND_ANGLE}°): Press C to straighten` };
+  }
+  strip.bendAngle = next;
+  return { ok: true };
+}
+
 export function isStripAngleAligned(strip) {
   const norm = ((Math.round(strip.targetAngle) % 180) + 180) % 180;
   return strip.requiredAxis === 'horizontal' ? norm === 0 : norm === 90;
@@ -180,7 +200,18 @@ export function updateSimulation(state, dt) {
     const balDiff = strip.balance - strip.displayBalance;
     strip.displayBalance += balDiff * Math.min(1, dt * 12);
 
-    const nowAligned = isStripAngleAligned(strip) && strip.balance === 0;
+    const bendDiff = strip.bendAngle - strip.displayBend;
+    strip.displayBend += bendDiff * Math.min(1, dt * 10);
+
+    // Local heat response: misaligned/bent strips run hotter
+    const thermalLoad = state.heat + Math.abs(strip.balance) * 6 + Math.abs(strip.bendAngle) * 0.4;
+    const targetTemp = Math.max(15, Math.min(100, thermalLoad));
+    strip.temperature += (targetTemp - strip.temperature) * Math.min(1, dt * 2.5);
+
+    const nowAligned =
+      isStripAngleAligned(strip) &&
+      strip.balance === 0 &&
+      Math.abs(strip.bendAngle) <= 5;
     if (nowAligned && !strip.aligned) {
       strip.alignFlash = 1.0; // trigger lock-in pulse
     }

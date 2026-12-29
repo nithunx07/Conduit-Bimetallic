@@ -4,6 +4,7 @@
 
 import {
   GAME_MODES,
+  bendStrip,
   createInitialState,
   getSelectedStrip,
   levelStrip,
@@ -268,6 +269,16 @@ window.addEventListener('keydown', (event) => {
     case 'KeyS': {
       event.preventDefault();
       const res = levelStrip(selected, -1);
+      if (!res.ok) setHudHint(state, res.reason);
+      break;
+    }
+    case 'KeyZ': {
+      const res = bendStrip(selected, -5);
+      if (!res.ok) setHudHint(state, res.reason);
+      break;
+    }
+    case 'KeyC': {
+      const res = bendStrip(selected, 5);
       if (!res.ok) setHudHint(state, res.reason);
       break;
     }

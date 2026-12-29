@@ -200,33 +200,53 @@ function drawThermalStrips(ctx, width, height, state) {
     ctx.rotate(angleRad);
 
     const w = 62;
-    const h = 18;
-    const r = 6;
+    const halfW = w / 2;
+    const bendOffset = (strip.displayBend || 0) * 0.55; // curved deflection from bending/heat
 
-    // Outer casing
-    ctx.fillStyle = '#0d1926';
+    // Curved bimetallic strip housing
+    ctx.save();
+    ctx.lineCap = 'round';
     ctx.strokeStyle = isAligned ? '#10b981' : (isLevel ? '#22d3ee' : '#f59e0b');
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 18;
     ctx.shadowColor = isAligned
       ? 'rgba(16, 185, 129, 0.65)'
-      : (isLevel ? 'rgba(34, 211, 238, 0.4)' : 'rgba(245, 158, 11, 0.35)');
+      : (isLevel ? 'rgba(34, 211, 238, 0.4)' : 'rgba(245, 158, 11, 0.4)');
     ctx.shadowBlur = isAligned || isSelected ? 16 : 8;
-    roundRect(ctx, -w / 2, -h / 2, w, h, r);
-    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-halfW + 4, 0);
+    ctx.quadraticCurveTo(0, bendOffset, halfW - 4, 0);
     ctx.stroke();
+
+    // Inner dark core
     ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#0d1926';
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(-halfW + 4, 0);
+    ctx.quadraticCurveTo(0, bendOffset, halfW - 4, 0);
+    ctx.stroke();
 
-    // Bimetallic twin bands (top = hot copper/amber, bottom = cool cyan/steel)
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(-w / 2 + 5, -h / 2 + 3, w - 10, 5);
+    // Hot copper/amber band (top curve)
+    ctx.strokeStyle = strip.temperature > 60 ? '#ef4444' : '#f59e0b';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(-halfW + 6, -3);
+    ctx.quadraticCurveTo(0, bendOffset - 3, halfW - 6, -3);
+    ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(-w / 2 + 5, 1, w - 10, 5);
+    // Cool cyan/steel band (bottom curve)
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(-halfW + 6, 3);
+    ctx.quadraticCurveTo(0, bendOffset + 3, halfW - 6, 3);
+    ctx.stroke();
+    ctx.restore();
 
     // Center pivot pin
     ctx.fillStyle = isAligned ? '#d1fae5' : '#e2e8f0';
     ctx.beginPath();
-    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.arc(0, bendOffset * 0.5, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -237,9 +257,10 @@ function drawThermalStrips(ctx, width, height, state) {
     ctx.font = '700 10px "Cascadia Code", Consolas, monospace';
     ctx.fillStyle = isAligned ? '#34d399' : (isLevel ? '#7dd3fc' : '#fde68a');
     const angleNorm = ((Math.round(strip.targetAngle) % 360) + 360) % 360;
+    const bendText = strip.bendAngle > 0 ? `+${strip.bendAngle}°` : `${strip.bendAngle}°`;
     const statusText = isAligned
       ? 'ALIGNED'
-      : (isLevel ? 'LVL' : (strip.balance > 0 ? `+${strip.balance}` : `${strip.balance}`));
+      : `BEND ${bendText}`;
     ctx.fillText(`${strip.id} ${angleNorm}° [${statusText}]`, cx, cy + 48);
 
     // Mini balance bar (smoothly interpolated dot)
