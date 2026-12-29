@@ -47,9 +47,18 @@ export function createInitialState() {
       x: 0.5,
       y: 0.8,
       radius: 0.022,
+      health: 100,
       collisionFlash: 0,
       relayFlash: 0,
+      damageFlash: 0,
     },
+
+    // Timed electrical voltage surges on conduits (SAFE -> WARNING -> DANGER)
+    surges: [
+      { conduitId: 'C-01', phase: 'SAFE', timer: 0, safeDuration: 4.0, warnDuration: 1.8, dangerDuration: 2.0 },
+      { conduitId: 'C-02', phase: 'SAFE', timer: 2.0, safeDuration: 4.0, warnDuration: 1.8, dangerDuration: 2.0 },
+      { conduitId: 'C-04', phase: 'SAFE', timer: 1.0, safeDuration: 4.5, warnDuration: 1.8, dangerDuration: 2.2 },
+    ],
 
     // Solid substation obstacles (prevent player movement through them)
     obstacles: [
@@ -300,6 +309,59 @@ export function movePlayerWithCollisions(state, dx, dy) {
   return { blocked: false, obstacleId: null, relayId: null };
 }
 
+export function isPointNearSegment(px, py, x1, y1, x2, y2, threshold) {
+  const vx = x2 - x1;
+  const vy = y2 - y1;
+  const wx = px - x1;
+  const wy = py - y1;
+  const lenSq = vx * vx + vy * vy;
+  const t = lenSq > 0 ? Math.max(0, Math.min(1, (wx * vx + wy * vy) / lenSq)) : 0;
+  const cx = x1 + t * vx;
+  const cy = y1 + t * vy;
+  const dx = px - cx;
+  const dy = py - cy;
+  return dx * dx + dy * dy <= threshold * threshold;
+}
+
+export function updateSurges(state, dt) {
+  for (const surge of state.surges) {
+    surge.timer += dt;
+    const cycle = surge.safeDuration + surge.warnDuration + surge.dangerDuration;
+    const t = surge.timer % cycle;
+
+    if (t < surge.safeDuration) {
+      surge.phase = 'SAFE';
+    } else if (t < surge.safeDuration + surge.warnDuration) {
+      surge.phase = 'WARNING';
+    } else {
+      surge.phase = 'DANGER';
+    }
+
+    if (surge.phase === 'DANGER') {
+      const conduit = state.conduits.find((c) => c.id === surge.conduitId);
+      if (
+        conduit &&
+        isPointNearSegment(
+          state.player.x,
+          state.player.y,
+          conduit.x1,
+          conduit.y1,
+          conduit.x2,
+          conduit.y2,
+          state.player.radius + 0.025
+        )
+      ) {
+        state.player.health = Math.max(0, state.player.health - 30 * dt);
+        state.player.damageFlash = 1.0;
+        if (state.player.health <= 0) {
+          state.failureReason = 'Electrocuted by high-voltage conduit surge';
+          setGameMode(state, GAME_MODES.FAILED);
+        }
+      }
+    }
+  }
+}
+
 export function activateLatch(state, latchId) {
   const latch = state.latches.find((l) => l.id === latchId);
   if (!latch) {
@@ -395,13 +457,19 @@ export function updateSimulation(state, dt) {
   }
   state.alignedConduitsCount = linkedCount;
 
-  // Decay player collision/relay flashes
+  // Decay player collision/relay/damage flashes
   if (state.player.collisionFlash > 0) {
     state.player.collisionFlash = Math.max(0, state.player.collisionFlash - dt * 2.5);
   }
   if (state.player.relayFlash > 0) {
     state.player.relayFlash = Math.max(0, state.player.relayFlash - dt * 2.5);
   }
+  if (state.player.damageFlash > 0) {
+    state.player.damageFlash = Math.max(0, state.player.damageFlash - dt * 2.5);
+  }
+
+  // Update electrical voltage surges & contact damage
+  updateSurges(state, dt);
 
   // Animate circuit latches
   for (const latch of state.latches) {

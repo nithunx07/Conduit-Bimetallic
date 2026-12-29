@@ -9,6 +9,7 @@ export function renderScene(ctx, width, height, state) {
 
   drawSubstationBackground(ctx, width, height, state.elapsedTime);
   drawPlasmaConduits(ctx, width, height, state.conduits, state.elapsedTime);
+  drawVoltageSurges(ctx, width, height, state);
   drawHeatPressureGauge(ctx, width, height, state);
   drawObstacles(ctx, width, height, state.obstacles);
   drawThermalStrips(ctx, width, height, state);
@@ -19,6 +20,52 @@ export function renderScene(ctx, width, height, state) {
   drawCornerTelemetry(ctx, width, height, state);
 
   ctx.restore();
+}
+
+function drawVoltageSurges(ctx, width, height, state) {
+  if (!state.surges) return;
+  for (const surge of state.surges) {
+    if (surge.phase === 'SAFE') continue;
+    const conduit = state.conduits.find((c) => c.id === surge.conduitId);
+    if (!conduit) continue;
+
+    const x1 = conduit.x1 * width;
+    const y1 = conduit.y1 * height;
+    const x2 = conduit.x2 * width;
+    const y2 = conduit.y2 * height;
+
+    ctx.save();
+    if (surge.phase === 'WARNING') {
+      const pulse = 0.4 + Math.sin(state.elapsedTime * 14) * 0.35;
+      ctx.strokeStyle = `rgba(245, 158, 11, ${pulse.toFixed(2)})`;
+      ctx.lineWidth = 18;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (surge.phase === 'DANGER') {
+      // Jagged animated lightning arc
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      const steps = 8;
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const bx = x1 + (x2 - x1) * t;
+        const by = y1 + (y2 - y1) * t;
+        const jitter = Math.sin(state.elapsedTime * 45 + i * 7.3) * 10;
+        ctx.lineTo(bx + jitter * 0.3, by + jitter);
+      }
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 
 function drawHeatPressureGauge(ctx, width, height, state) {
