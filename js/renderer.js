@@ -178,35 +178,43 @@ function drawPlasmaConduits(ctx, width, height, conduits, time) {
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    // Plasma energy core glow
-    const glowAlpha = 0.55 + Math.sin(time * 3 + conduit.phase) * 0.2;
-    ctx.strokeStyle = `rgba(34, 211, 238, ${glowAlpha.toFixed(2)})`;
-    ctx.lineWidth = 6;
-    ctx.shadowColor = '#22d3ee';
-    ctx.shadowBlur = 16;
+    // Plasma energy core glow (brighter emerald-cyan surge when aligned)
+    const isLinked = Boolean(conduit.aligned);
+    const glowAlpha = (isLinked ? 0.85 : 0.45) + Math.sin(time * (isLinked ? 5 : 2.5) + conduit.phase) * 0.15;
+    ctx.strokeStyle = isLinked
+      ? `rgba(16, 185, 129, ${Math.min(1, glowAlpha).toFixed(2)})`
+      : `rgba(34, 211, 238, ${Math.min(1, glowAlpha).toFixed(2)})`;
+    ctx.lineWidth = isLinked ? 8 : 5;
+    ctx.shadowColor = isLinked ? '#10b981' : '#22d3ee';
+    ctx.shadowBlur = isLinked ? 24 : 12;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    // Moving plasma pulse packet
-    const t = ((time * 0.45 + conduit.phase * 0.2) % 1 + 1) % 1;
-    const px = x1 + (x2 - x1) * t;
-    const py = y1 + (y2 - y1) * t;
-    ctx.fillStyle = '#e0faff';
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-    ctx.fill();
+    // Animated plasma flow packets (3 packets when linked, 1 when open)
+    const packetCount = isLinked ? 3 : 1;
+    const speed = isLinked ? 0.75 : 0.35;
+    for (let i = 0; i < packetCount; i++) {
+      const t = ((time * speed + conduit.phase * 0.18 + i / packetCount) % 1 + 1) % 1;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      ctx.fillStyle = isLinked ? '#d1fae5' : '#e0faff';
+      ctx.shadowBlur = isLinked ? 22 : 14;
+      ctx.beginPath();
+      ctx.arc(px, py, isLinked ? 5 : 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Conduit label
+    // Conduit label & alignment status
     ctx.shadowBlur = 0;
     ctx.font = '600 10px "Cascadia Code", Consolas, monospace';
-    ctx.fillStyle = 'rgba(127, 155, 184, 0.85)';
+    ctx.fillStyle = isLinked ? '#6ee7b7' : 'rgba(127, 155, 184, 0.85)';
     ctx.textAlign = 'center';
     const mx = (x1 + x2) * 0.5;
     const my = (y1 + y2) * 0.5 - 18;
-    ctx.fillText(conduit.label, mx, Math.max(18, my));
+    const tag = isLinked ? 'LINKED' : 'OPEN';
+    ctx.fillText(`${conduit.label} [${tag}]`, mx, Math.max(18, my));
     ctx.restore();
   }
 }

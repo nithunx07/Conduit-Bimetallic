@@ -53,7 +53,7 @@ export function createInitialState() {
       sublabel: 'OPERATOR CONSOLE BAY',
     },
 
-    // Placeholder: Plasma Conduits (high-energy channels)
+    // Placeholder: Plasma Conduits (high-energy channels linked to thermal strips)
     conduits: [
       {
         id: 'C-01',
@@ -64,6 +64,8 @@ export function createInitialState() {
         y2: 0.22,
         charge: 0.85,
         phase: 0.0,
+        stripIds: ['T-01'],
+        aligned: false,
       },
       {
         id: 'C-02',
@@ -74,6 +76,8 @@ export function createInitialState() {
         y2: 0.22,
         charge: 0.72,
         phase: 1.4,
+        stripIds: ['T-02'],
+        aligned: false,
       },
       {
         id: 'C-03',
@@ -84,6 +88,8 @@ export function createInitialState() {
         y2: 0.66,
         charge: 0.92,
         phase: 2.2,
+        stripIds: ['T-03', 'T-04'],
+        aligned: false,
       },
       {
         id: 'C-04',
@@ -94,8 +100,11 @@ export function createInitialState() {
         y2: 0.48,
         charge: 0.64,
         phase: 0.7,
+        stripIds: ['T-01', 'T-02'],
+        aligned: false,
       },
     ],
+    alignedConduitsCount: 0,
 
     // Placeholder: Circuit Relays (bimetallic switch nodes)
     relays: [
@@ -195,6 +204,14 @@ export function isStripAngleAligned(strip) {
   return strip.requiredAxis === 'horizontal' ? norm === 0 : norm === 90;
 }
 
+export function isConduitAligned(state, conduit) {
+  if (!conduit.stripIds || conduit.stripIds.length === 0) return false;
+  return conduit.stripIds.every((id) => {
+    const strip = state.thermalStrips.find((s) => s.id === id);
+    return strip && strip.aligned;
+  });
+}
+
 export function updateSimulation(state, dt) {
   if (state.hintTimer > 0) {
     state.hintTimer = Math.max(0, state.hintTimer - dt);
@@ -262,7 +279,11 @@ export function updateSimulation(state, dt) {
     return;
   }
 
+  let linkedCount = 0;
   for (const conduit of state.conduits) {
-    conduit.phase += dt * 1.8;
+    conduit.aligned = isConduitAligned(state, conduit);
+    if (conduit.aligned) linkedCount++;
+    conduit.phase += dt * (conduit.aligned ? 3.2 : 1.0);
   }
+  state.alignedConduitsCount = linkedCount;
 }
