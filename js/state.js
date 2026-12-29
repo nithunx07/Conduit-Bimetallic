@@ -7,6 +7,7 @@ export const GAME_MODES = Object.freeze({
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   FAILED: 'FAILED',
+  LEVEL_COMPLETE: 'LEVEL_COMPLETE',
 });
 
 export const HEAT_ZONES = Object.freeze({
@@ -26,7 +27,9 @@ export function createInitialState() {
     mode: GAME_MODES.TITLE,
     elapsedTime: 0,
     level: 1,
+    levelTitle: 'THERMAL BASICS',
     levelStatus: 'STANDBY',
+    surgesEnabled: false, // disabled in Level 1 tutorial
     heat: 28,          // 0 - 100 (%)
     displayHeat: 28,   // smoothly interpolated gauge needle
     plasmaActive: true,
@@ -189,6 +192,8 @@ export function setGameMode(state, mode) {
     state.levelStatus = 'PAUSED';
   } else if (mode === GAME_MODES.FAILED) {
     state.levelStatus = 'OVERHEAT';
+  } else if (mode === GAME_MODES.LEVEL_COMPLETE) {
+    state.levelStatus = 'COMPLETE';
   } else {
     state.levelStatus = 'STANDBY';
   }
@@ -412,6 +417,7 @@ export function checkTokenCollection(state) {
 }
 
 export function updateSurges(state, dt) {
+  if (!state.surgesEnabled) return;
   for (const surge of state.surges) {
     surge.timer += dt;
     const cycle = surge.safeDuration + surge.warnDuration + surge.dangerDuration;
@@ -468,6 +474,17 @@ export function activateLatch(state, latchId) {
     ok: false,
     reason: `${latch.id} REQUIRES ${latch.minHeat}–${latch.maxHeat}% HEAT (NOW ${Math.round(state.heat)}%)`,
   };
+}
+
+export function checkLevelCompletion(state) {
+  if (state.mode !== GAME_MODES.PLAYING) return false;
+  const allConduitsLinked = state.conduits.every((c) => c.aligned);
+  const latchEngaged = state.latches.some((l) => l.active);
+  if (allConduitsLinked && latchEngaged) {
+    setGameMode(state, GAME_MODES.LEVEL_COMPLETE);
+    return true;
+  }
+  return false;
 }
 
 export function updateSimulation(state, dt) {
@@ -564,6 +581,9 @@ export function updateSimulation(state, dt) {
 
   // Check collectible relay token pickups
   checkTokenCollection(state);
+
+  // Check tutorial level completion
+  checkLevelCompletion(state);
 
   // Animate circuit latches
   for (const latch of state.latches) {
