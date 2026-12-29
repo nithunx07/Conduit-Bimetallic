@@ -4,6 +4,7 @@
 
 import {
   GAME_MODES,
+  activateLatch,
   bendStrip,
   createInitialState,
   getSelectedStrip,
@@ -129,6 +130,17 @@ function hitTestStrip(px, py) {
   return null;
 }
 
+function hitTestLatch(px, py) {
+  for (const latch of state.latches) {
+    const lx = latch.x * viewportWidth;
+    const ly = latch.y * viewportHeight;
+    if (Math.abs(px - lx) <= 38 && Math.abs(py - ly) <= 20) {
+      return latch;
+    }
+  }
+  return null;
+}
+
 function gameLoop(now) {
   const rawDt = (now - lastFrameTime) / 1000;
   lastFrameTime = now;
@@ -171,9 +183,17 @@ canvas.addEventListener('click', (event) => {
     return;
   }
   const { x, y } = getCanvasPointer(event);
+
+  const latchHit = hitTestLatch(x, y);
+  if (latchHit) {
+    const res = activateLatch(state, latchHit.id);
+    setHudHint(state, res.ok ? res.message : res.reason);
+    return;
+  }
+
   const hit = hitTestStrip(x, y);
   if (!hit) {
-    setHudHint(state, 'INVALID TARGET: Click directly on a thermal strip');
+    setHudHint(state, 'INVALID TARGET: Click directly on a thermal strip or latch');
     return;
   }
 

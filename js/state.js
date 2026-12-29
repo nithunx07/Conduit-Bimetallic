@@ -114,6 +114,13 @@ export function createInitialState() {
       { id: 'R-04', x: 0.5, y: 0.48, active: true, temp: 0.62 },
     ],
 
+    // Interactive Circuit Latches (require exact heat threshold window to activate)
+    latches: [
+      { id: 'L-01', x: 0.14, y: 0.72, minHeat: 20, maxHeat: 50, active: false, animProgress: 0, flash: 0, errorFlash: 0 },
+      { id: 'L-02', x: 0.86, y: 0.72, minHeat: 50, maxHeat: 75, active: false, animProgress: 0, flash: 0, errorFlash: 0 },
+      { id: 'L-03', x: 0.5, y: 0.12, minHeat: 75, maxHeat: 92, active: false, animProgress: 0, flash: 0, errorFlash: 0 },
+    ],
+
     // Interactive Bimetallic Thermal Strips (player can rotate, level & bend them)
     thermalStrips: [
       { id: 'T-01', x: 0.36, y: 0.48, angle: 0, targetAngle: 0, balance: -1, displayBalance: -1, bendAngle: -10, displayBend: -10, temperature: 36, requiredAxis: 'horizontal', aligned: false, alignFlash: 0 },
@@ -212,6 +219,26 @@ export function isConduitAligned(state, conduit) {
   });
 }
 
+export function activateLatch(state, latchId) {
+  const latch = state.latches.find((l) => l.id === latchId);
+  if (!latch) {
+    return { ok: false, reason: 'LATCH NOT FOUND' };
+  }
+  if (latch.active) {
+    return { ok: false, reason: `${latch.id} ALREADY ENGAGED` };
+  }
+  if (state.heat >= latch.minHeat && state.heat <= latch.maxHeat) {
+    latch.active = true;
+    latch.flash = 1.0;
+    return { ok: true, message: `${latch.id} ENGAGED AT ${Math.round(state.heat)}% HEAT` };
+  }
+  latch.errorFlash = 1.0;
+  return {
+    ok: false,
+    reason: `${latch.id} REQUIRES ${latch.minHeat}–${latch.maxHeat}% HEAT (NOW ${Math.round(state.heat)}%)`,
+  };
+}
+
 export function updateSimulation(state, dt) {
   if (state.hintTimer > 0) {
     state.hintTimer = Math.max(0, state.hintTimer - dt);
@@ -286,4 +313,12 @@ export function updateSimulation(state, dt) {
     conduit.phase += dt * (conduit.aligned ? 3.2 : 1.0);
   }
   state.alignedConduitsCount = linkedCount;
+
+  // Animate circuit latches
+  for (const latch of state.latches) {
+    const targetAnim = latch.active ? 1 : 0;
+    latch.animProgress += (targetAnim - latch.animProgress) * Math.min(1, dt * 10);
+    if (latch.flash > 0) latch.flash = Math.max(0, latch.flash - dt * 1.8);
+    if (latch.errorFlash > 0) latch.errorFlash = Math.max(0, latch.errorFlash - dt * 2.2);
+  }
 }

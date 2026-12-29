@@ -12,6 +12,7 @@ export function renderScene(ctx, width, height, state) {
   drawHeatPressureGauge(ctx, width, height, state);
   drawThermalStrips(ctx, width, height, state);
   drawCircuitRelays(ctx, width, height, state.relays, state.elapsedTime);
+  drawCircuitLatches(ctx, width, height, state.latches);
   drawPlayerArea(ctx, width, height, state.playerArea, state.elapsedTime);
   drawCornerTelemetry(ctx, width, height, state);
 
@@ -355,6 +356,57 @@ function drawThermalStrips(ctx, width, height, state) {
     ctx.beginPath();
     ctx.arc(dotX, barY + 2, 3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawCircuitLatches(ctx, width, height, latches) {
+  if (!latches) return;
+  for (const latch of latches) {
+    const cx = latch.x * width;
+    const cy = latch.y * height;
+    const w = 68;
+    const h = 28;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Success / error pulse ring
+    if (latch.flash > 0) {
+      ctx.strokeStyle = `rgba(16, 185, 129, ${(latch.flash * 0.85).toFixed(2)})`;
+      ctx.lineWidth = 3;
+      roundRect(ctx, -w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 10);
+      ctx.stroke();
+    } else if (latch.errorFlash > 0) {
+      ctx.strokeStyle = `rgba(239, 68, 68, ${(latch.errorFlash * 0.9).toFixed(2)})`;
+      ctx.lineWidth = 3;
+      roundRect(ctx, -w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 10);
+      ctx.stroke();
+    }
+
+    // Latch housing
+    ctx.fillStyle = '#0d1926';
+    ctx.strokeStyle = latch.active
+      ? '#10b981'
+      : (latch.errorFlash > 0 ? '#ef4444' : '#38bdf8');
+    ctx.lineWidth = 2;
+    roundRect(ctx, -w / 2, -h / 2, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Animated sliding lever
+    const leverX = -w / 2 + 10 + latch.animProgress * (w - 36);
+    ctx.fillStyle = latch.active ? '#10b981' : '#f59e0b';
+    roundRect(ctx, leverX, -h / 2 + 5, 16, h - 10, 4);
+    ctx.fill();
+
+    // Label below latch
+    ctx.textAlign = 'center';
+    ctx.font = '700 10px "Cascadia Code", Consolas, monospace';
+    ctx.fillStyle = latch.active ? '#6ee7b7' : '#cbd5e1';
+    const stateTag = latch.active ? 'LOCKED' : `${latch.minHeat}-${latch.maxHeat}%`;
+    ctx.fillText(`${latch.id} [${stateTag}]`, 0, h / 2 + 14);
+
     ctx.restore();
   }
 }
