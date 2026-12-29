@@ -12,6 +12,8 @@ export function renderScene(ctx, width, height, state) {
   drawVoltageSurges(ctx, width, height, state);
   drawHeatPressureGauge(ctx, width, height, state);
   drawObstacles(ctx, width, height, state.obstacles);
+  drawSafeZonesAndTokens(ctx, width, height, state);
+  drawWindIndicator(ctx, width, height, state.wind, state.elapsedTime);
   drawThermalStrips(ctx, width, height, state);
   drawCircuitRelays(ctx, width, height, state.relays, state.elapsedTime);
   drawCircuitLatches(ctx, width, height, state.latches);
@@ -407,6 +409,75 @@ function drawThermalStrips(ctx, width, height, state) {
     ctx.fill();
     ctx.restore();
   }
+}
+
+function drawSafeZonesAndTokens(ctx, width, height, state) {
+  if (state.safeZones) {
+    for (const z of state.safeZones) {
+      const w = z.w * width;
+      const h = z.h * height;
+      const x = z.x * width - w * 0.5;
+      const y = z.y * height - h * 0.5;
+      ctx.save();
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.setLineDash([4, 4]);
+      roundRect(ctx, x, y, w, h, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '700 8px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = 'rgba(110, 231, 183, 0.8)';
+      ctx.textAlign = 'center';
+      ctx.fillText('SAFE BAY', z.x * width, y - 4);
+      ctx.restore();
+    }
+  }
+
+  if (state.tokens) {
+    for (const token of state.tokens) {
+      const cx = token.x * width;
+      const cy = token.y * height;
+      ctx.save();
+      ctx.fillStyle = token.protected ? '#34d399' : '#38bdf8';
+      ctx.strokeStyle = token.protected ? '#ecfdf5' : '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = token.protected ? '#10b981' : '#38bdf8';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+function drawWindIndicator(ctx, width, height, wind, time) {
+  if (!wind) return;
+  ctx.save();
+  if (wind.active) {
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) {
+      const y = height * (0.2 + i * 0.12);
+      const offset = ((time * 260 * wind.direction + i * 170) % width + width) % width;
+      ctx.beginPath();
+      ctx.moveTo(offset, y);
+      ctx.lineTo(offset + 46 * wind.direction, y);
+      ctx.stroke();
+    }
+  }
+
+  // Direction badge top-right
+  const label = wind.active
+    ? (wind.direction > 0 ? 'WIND GUST →' : '← WIND GUST')
+    : 'WIND: CALM';
+  ctx.font = '700 11px "Cascadia Code", Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = wind.active ? '#7dd3fc' : 'rgba(148, 163, 184, 0.7)';
+  ctx.fillText(label, width - 28, 34);
+  ctx.restore();
 }
 
 function drawObstacles(ctx, width, height, obstacles) {

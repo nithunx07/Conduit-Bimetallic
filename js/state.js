@@ -60,6 +60,28 @@ export function createInitialState() {
       { conduitId: 'C-04', phase: 'SAFE', timer: 1.0, safeDuration: 4.5, warnDuration: 1.8, dangerDuration: 2.2 },
     ],
 
+    // Periodic wind gust event state
+    wind: {
+      active: false,
+      direction: 1, // 1 = right, -1 = left
+      strength: 0.16,
+      timer: 0,
+      calmDuration: 5.0,
+      gustDuration: 2.5,
+    },
+
+    // Sheltered safe positions that protect tokens from wind gusts
+    safeZones: [
+      { id: 'SZ-01', x: 0.12, y: 0.62, w: 0.08, h: 0.07 },
+      { id: 'SZ-02', x: 0.88, y: 0.62, w: 0.08, h: 0.07 },
+    ],
+
+    // Lightweight tokens pushed across ledges by wind gusts
+    tokens: [
+      { id: 'TK-01', x: 0.30, y: 0.62, vx: 0, protected: false },
+      { id: 'TK-02', x: 0.70, y: 0.62, vx: 0, protected: false },
+    ],
+
     // Solid substation obstacles (prevent player movement through them)
     obstacles: [
       { id: 'OBS-01', x: 0.22, y: 0.32, w: 0.08, h: 0.09, label: 'HV UNIT' },
@@ -323,6 +345,41 @@ export function isPointNearSegment(px, py, x1, y1, x2, y2, threshold) {
   return dx * dx + dy * dy <= threshold * threshold;
 }
 
+export function isTokenProtected(token, safeZones) {
+  for (const z of safeZones) {
+    if (
+      token.x >= z.x - z.w * 0.5 &&
+      token.x <= z.x + z.w * 0.5 &&
+      token.y >= z.y - z.h * 0.5 &&
+      token.y <= z.y + z.h * 0.5
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function updateWind(state, dt) {
+  const w = state.wind;
+  w.timer += dt;
+  const cycle = w.calmDuration + w.gustDuration;
+  const cycleIdx = Math.floor(w.timer / cycle);
+  const t = w.timer % cycle;
+
+  w.direction = cycleIdx % 2 === 0 ? 1 : -1;
+  w.active = t >= w.calmDuration;
+
+  for (const token of state.tokens) {
+    token.protected = isTokenProtected(token, state.safeZones);
+    if (w.active && !token.protected) {
+      token.vx += w.direction * w.strength * dt;
+    } else {
+      token.vx *= Math.pow(0.05, dt); // friction
+    }
+    token.x = Math.max(0.04, Math.min(0.96, token.x + token.vx * dt));
+  }
+}
+
 export function updateSurges(state, dt) {
   for (const surge of state.surges) {
     surge.timer += dt;
@@ -470,6 +527,9 @@ export function updateSimulation(state, dt) {
 
   // Update electrical voltage surges & contact damage
   updateSurges(state, dt);
+
+  // Update periodic wind gusts & lightweight token physics
+  updateWind(state, dt);
 
   // Animate circuit latches
   for (const latch of state.latches) {
