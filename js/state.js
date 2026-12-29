@@ -30,6 +30,7 @@ export function createInitialState() {
     levelTitle: 'THERMAL BASICS',
     levelStatus: 'STANDBY',
     surgesEnabled: false, // disabled in Level 1 tutorial
+    score: 0,
     heat: 28,          // 0 - 100 (%)
     displayHeat: 28,   // smoothly interpolated gauge needle
     plasmaActive: true,
@@ -411,6 +412,7 @@ export function checkTokenCollection(state) {
     ) {
       token.collected = true;
       state.tokensCollected++;
+      state.score += 150;
       state.player.relayFlash = 1.0;
     }
   }
@@ -467,13 +469,32 @@ export function activateLatch(state, latchId) {
   if (state.heat >= latch.minHeat && state.heat <= latch.maxHeat) {
     latch.active = true;
     latch.flash = 1.0;
-    return { ok: true, message: `${latch.id} ENGAGED AT ${Math.round(state.heat)}% HEAT` };
+    state.score += 250;
+    return { ok: true, message: `${latch.id} ENGAGED (+250 PTS) AT ${Math.round(state.heat)}% HEAT` };
   }
   latch.errorFlash = 1.0;
   return {
     ok: false,
     reason: `${latch.id} REQUIRES ${latch.minHeat}–${latch.maxHeat}% HEAT (NOW ${Math.round(state.heat)}%)`,
   };
+}
+
+export function getTutorialInstruction(state) {
+  if (state.mode === GAME_MODES.LEVEL_COMPLETE) {
+    return `LEVEL COMPLETE · SCORE ${state.score} PTS`;
+  }
+  if (state.mode === GAME_MODES.FAILED) {
+    return `FAILED: ${state.failureReason || 'Substation unstable'}`;
+  }
+  const alignedStrips = state.thermalStrips.filter((s) => s.aligned).length;
+  if (alignedStrips < state.thermalStrips.length) {
+    return `STEP 1/2: Align thermal strips (${alignedStrips}/${state.thermalStrips.length}) — Q/E Rotate · W/S Level · Z/C Bend`;
+  }
+  const latchActive = state.latches.some((l) => l.active);
+  if (!latchActive) {
+    return 'STEP 2/2: Keep heat between 20–50% and click latch L-01 to activate!';
+  }
+  return 'ALL OBJECTIVES COMPLETE';
 }
 
 export function checkLevelCompletion(state) {
@@ -524,6 +545,7 @@ export function updateSimulation(state, dt) {
       Math.abs(strip.bendAngle) <= 5;
     if (nowAligned && !strip.aligned) {
       strip.alignFlash = 1.0; // trigger lock-in pulse
+      state.score += 100;
     }
     strip.aligned = nowAligned;
     if (strip.aligned) alignedCount++;

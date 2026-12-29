@@ -1,4 +1,4 @@
-import { getHeatZone } from './state.js';
+import { getHeatZone, getTutorialInstruction } from './state.js';
 
 /**
  * HTML5 Canvas 2D renderer with a futuristic substation theme.
@@ -676,8 +676,12 @@ function drawCornerTelemetry(ctx, width, height, state) {
   ctx.font = '500 10px "Cascadia Code", Consolas, monospace';
   ctx.fillStyle = 'rgba(127, 155, 184, 0.65)';
   ctx.textAlign = 'left';
-  ctx.fillText(`MODE: ${state.mode}`, 28, height - 24);
+  ctx.fillText(`MODE: ${state.mode}  |  SCORE: ${state.score || 0}`, 28, height - 24);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
+  ctx.fillText(getTutorialInstruction(state), width * 0.5, 24);
   ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(127, 155, 184, 0.65)';
   ctx.fillText(`UPTIME: ${state.elapsedTime.toFixed(1)}s`, width - 28, height - 24);
   ctx.restore();
 }
